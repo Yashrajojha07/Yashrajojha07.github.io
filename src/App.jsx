@@ -188,7 +188,6 @@ export const STYLES = `
 .pc-sum{color:var(--t2);font-size:.95rem;max-width:80ch;margin-top:.55rem}
 .pc-tags{margin-top:1.05rem}
 .pc-btn{margin-top:1.35rem}
-.pc-permalink{display:inline-block;margin:1.35rem 0 0 1.1rem;font-size:.85rem}
 .pc-chev{display:inline-block;transition:transform .3s;margin-left:.15rem}
 .pcard.open .pc-chev{transform:rotate(90deg)}
 .pc-body{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .55s cubic-bezier(.2,.7,.3,1),visibility 0s .55s}
@@ -760,22 +759,14 @@ function PodWave() {
   );
 }
 
-/* Progressive-disclosure project card: the ~15-second summary by default,
-   the complete case study revealed in place. Deep links (#id) auto-expand. */
+/* Project card. On the homepage it is the ~15-second summary and the button is a
+   link to the case study's own page (/projects/<id>/); the full body is rendered
+   only on that page (standalone), where the title is the page h1. The #id anchor
+   on the homepage still scrolls to the card. */
 function CaseStudy({ id, org, orgTone = "ind", domain, title, role, impact, summary, tags, children, standalone = false }) {
-  /* standalone = the dedicated /projects/<id>/ page: expanded, no toggle, title is the page h1 */
-  const [open, setOpen] = useState(standalone);
-  const linked = useRef(false);
   const Title = standalone ? "h1" : "h3";
-  useEffect(() => {
-    if (!standalone && window.location.hash === `#${id}` && !linked.current) {
-      linked.current = true;
-      setOpen(true);
-      setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }), 80);
-    }
-  }, [id]);
   return (
-    <Reveal as="article" className={`pcard ${open ? "open" : ""}`} id={id}>
+    <Reveal as="article" className={`pcard ${standalone ? "open" : ""}`} id={id}>
       <div className="pc-head">
         <div className="pc-meta">
           <span className={`pc-org ${orgTone}`}>{org}</span>
@@ -787,17 +778,16 @@ function CaseStudy({ id, org, orgTone = "ind", domain, title, role, impact, summ
         <p className="pc-sum">{summary}</p>
         <div className="tags pc-tags">{tags.map((t) => <span className="tag" key={t}>{t}</span>)}</div>
         {!standalone && (
-          <>
-            <button className="btn pc-btn" aria-expanded={open} aria-controls={`${id}-body`} onClick={() => setOpen((o) => !o)}>
-              {open ? "Collapse case study" : "Read the full case study"} <span className="pc-chev" aria-hidden="true">▸</span>
-            </button>
-            <a className="plink pc-permalink" href={`/projects/${id}/`}>Open as its own page ↗</a>
-          </>
+          <a className="btn pc-btn" href={`/projects/${id}/`}>
+            Read the full case study <span className="pc-chev" aria-hidden="true">▸</span>
+          </a>
         )}
       </div>
-      <div className="pc-body" id={`${id}-body`}>
-        <div className="pc-body-in">{children}</div>
-      </div>
+      {standalone && (
+        <div className="pc-body" id={`${id}-body`}>
+          <div className="pc-body-in">{children}</div>
+        </div>
+      )}
     </Reveal>
   );
 }
