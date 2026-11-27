@@ -1954,7 +1954,7 @@ export default function App({ page = "home" }) {
           <div className="hero-grid">
             <div className="hero-copy">
               <div className="hero-id">
-                <img className="hero-avatar" src={PHOTOS.portrait} alt="Portrait of Yash Raj Ojha" style={{ objectPosition: "58% 42%" }} />
+                <img className="hero-avatar" src={PHOTOS.portrait} alt="Portrait of Yash Raj Ojha" width="116" height="116" decoding="async" style={{ objectPosition: "58% 42%" }} />
                 <div>
                   <h1 className="hero-name">Yash Raj Ojha</h1>
                   <span className="kicker">FPGA/RTL Engineer · OrVis Semi · New Delhi</span>
