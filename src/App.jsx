@@ -188,6 +188,7 @@ export const STYLES = `
 .pc-sum{color:var(--t2);font-size:.95rem;max-width:80ch;margin-top:.55rem}
 .pc-tags{margin-top:1.05rem}
 .pc-btn{margin-top:1.35rem}
+.pc-permalink{display:inline-block;margin:1.35rem 0 0 1.1rem;font-size:.85rem}
 .pc-chev{display:inline-block;transition:transform .3s;margin-left:.15rem}
 .pcard.open .pc-chev{transform:rotate(90deg)}
 .pc-body{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .55s cubic-bezier(.2,.7,.3,1),visibility 0s .55s}
@@ -761,11 +762,13 @@ function PodWave() {
 
 /* Progressive-disclosure project card: the ~15-second summary by default,
    the complete case study revealed in place. Deep links (#id) auto-expand. */
-function CaseStudy({ id, org, orgTone = "ind", domain, title, role, impact, summary, tags, children }) {
-  const [open, setOpen] = useState(false);
+function CaseStudy({ id, org, orgTone = "ind", domain, title, role, impact, summary, tags, children, standalone = false }) {
+  /* standalone = the dedicated /projects/<id>/ page: expanded, no toggle, title is the page h1 */
+  const [open, setOpen] = useState(standalone);
   const linked = useRef(false);
+  const Title = standalone ? "h1" : "h3";
   useEffect(() => {
-    if (window.location.hash === `#${id}` && !linked.current) {
+    if (!standalone && window.location.hash === `#${id}` && !linked.current) {
       linked.current = true;
       setOpen(true);
       setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }), 80);
@@ -778,14 +781,19 @@ function CaseStudy({ id, org, orgTone = "ind", domain, title, role, impact, summ
           <span className={`pc-org ${orgTone}`}>{org}</span>
           <span className="pc-domain">{domain}</span>
         </div>
-        <h3 className="pc-title">{title}</h3>
+        <Title className="pc-title">{title}</Title>
         <p className="pc-role">{role}</p>
         <p className="pc-impact">{impact}</p>
         <p className="pc-sum">{summary}</p>
         <div className="tags pc-tags">{tags.map((t) => <span className="tag" key={t}>{t}</span>)}</div>
-        <button className="btn pc-btn" aria-expanded={open} aria-controls={`${id}-body`} onClick={() => setOpen((o) => !o)}>
-          {open ? "Collapse case study" : "Read the full case study"} <span className="pc-chev" aria-hidden="true">▸</span>
-        </button>
+        {!standalone && (
+          <>
+            <button className="btn pc-btn" aria-expanded={open} aria-controls={`${id}-body`} onClick={() => setOpen((o) => !o)}>
+              {open ? "Collapse case study" : "Read the full case study"} <span className="pc-chev" aria-hidden="true">▸</span>
+            </button>
+            <a className="plink pc-permalink" href={`/projects/${id}/`}>Open as its own page ↗</a>
+          </>
+        )}
       </div>
       <div className="pc-body" id={`${id}-body`}>
         <div className="pc-body-in">{children}</div>
@@ -1472,10 +1480,337 @@ function RecruiterDrawer({ open, onClose }) {
   );
 }
 
+/* ---------- case studies: rendered on the homepage (collapsed card) and on /projects/<id>/ (expanded page) ---------- */
+function CsCameraPipeline({ standalone = false }) {
+  return (
+          <CaseStudy standalone={standalone}
+            id="camera-pipeline"
+            org="OrVis Semi · Industry"
+            orgTone="ind"
+            domain="Image Processing · CDC · Real-Time Streaming"
+            title="FPGA-Based Real-Time Imaging Pipeline"
+            role="Owned the full FPGA video path - demosaic, calibration, color conversion, the clock-domain crossing, and serialization to a hardware-fixed 8-bit bus - plus the debug campaign that made it stable."
+            impact="1284×968 live UVC video · exactly 1 CDC point · 5 bugs debugged and closed, 2 theories falsified on the bench"
+            summary="Raw 12-bit Bayer in, standard UVC video out - plug-and-play in any host viewer. Demosaic, white balance, and color conversion all run at pixel rate in Verilog, across two asynchronous clock domains, against a USB firmware this design could not modify."
+            tags={["Verilog", "Bilinear Demosaic", "Async FIFO / CDC", "BT.601 · YUV422", "Fixed-Point DSP", "UVC / FX3"]}
+          >
+          <div className="cs-wrap">
+            <div className="cs-head">
+              <span className="cs-id">OrVis Semi · Industrial CMOS Image Sensor · Artix-7 · Cypress FX3</span>
+              <div className="cs-meta">
+                <div className="m">Active frame<b>1284 × 968</b></div>
+                <div className="m">Pixel clock<b>~50 MHz</b></div>
+                <div className="m">USB clock<b>100 MHz</b></div>
+                <div className="m">CDC points<b>Exactly 1</b></div>
+                <div className="m">Host software<b>None (UVC)</b></div>
+              </div>
+            </div>
+            <div className="cs-body">
+              <div className="cs-sec">
+                <div className="cs-label">Problem - four constraints that shaped everything</div>
+                <p><b>The sensor cannot be paused.</b> Pixels arrive every clock, forever - any stage that could "wait" is architecturally invalid. <b>The USB firmware is owned by another team</b> - the FPGA must conform exactly to its declared resolution, format, and timing, never the reverse. <b>The FX3 bus is 8 bits with no GPIF-II control signals routed</b> - a permanent PCB limitation, so sync had to be folded into the data path. And <b>the two clock domains are truly asynchronous</b> - no fixed phase relationship exists.</p>
+              </div>
+
+              <div className="cs-sec">
+                <div className="cs-label">Architecture - two clock domains, one crossing</div>
+                <CdcPipeline />
+              </div>
+
+              <div className="cs-sec">
+                <div className="cs-label">Engineering decisions</div>
+                <div className="dec-grid">
+                  <div className="dec"><div className="dt">Pipeline, not FSM - forced by physics</div><div className="dd">The demosaic is a fixed 5-stage pipeline with <b>no state machine</b>: bilinear interpolation over a 3×3 window from three BRAM line buffers, one pixel per clock, edge replication at frame borders. An earlier design with a stall input was rejected once continuous streaming became the constraint.</div></div>
+                  <div className="dec"><div className="dt">Exactly one CDC - concentrated risk</div><div className="dd">All clock-domain risk lives in a single async FIFO (18-bit × 1025, FWFT). The FIFO word is <span className="mono">{"{vsync, hsync, yuv[15:0]}"}</span> - sync crosses in lockstep with its pixel data, so no separate synchronizer and no data/sync skew is even possible.</div></div>
+                  <div className="dec"><div className="dt">Rate matching by construction</div><div className="dd">fUSB = 2·fPIX. One 16-bit YUV word covers two pixels; the serializer emits two bytes per word. Long-run rates match exactly - the FIFO absorbs only instantaneous phase jitter, which is all an async FIFO should ever be asked to do.</div></div>
+                  <div className="dec"><div className="dt">Precision kept, division eliminated</div><div className="dd">BT.601 in Q12 fixed-point (÷4096, not ÷256) preserves the full 12-bit input through conversion - a lower-precision version was built and reverted over banding risk. Rounding bias <span className="mono">+2048</span>, chroma offset <span className="mono">+524288</span>, all shifts, zero dividers. Saturation is compare-and-clamp, never a truncating bit-slice.</div></div>
+                  <div className="dec"><div className="dt">Serializer keyed to data, not to cycles</div><div className="dd">The 2-state serializer FSM advances on the FIFO's read-data-valid timing rather than a fixed cycle count - correct under any FIFO latency variation instead of assuming one.</div></div>
+                  <div className="dec"><div className="dt">Calibration treated as engineering</div><div className="dd">Gray-world white balance against a measured reference: Q8 gains <span className="mono">R=336 · G=256 · B=441</span>. An IR-cut filter was added after outdoor captures showed physically impossible readings (black objects brighter than white) - then gains were re-derived. A residual black-level offset was <b>proven by a two-target experiment</b> and documented with its correct future fix, not hidden.</div></div>
+                </div>
+              </div>
+
+              <div className="cs-sec">
+                <div className="cs-label">Silicon debug log - the bring-up story</div>
+                <DebugLog title="imaging_pipeline · bring-up incident log" bugs={CAM_BUGS} falsified={CAM_FALSIFIED} />
+              </div>
+
+              <div className="cs-sec">
+                <div className="cs-label">Validation principle</div>
+                <ul className="val-list">
+                  <li><b>Hardware-first:</b> no claim in the design record rests on simulation alone - ILA capture, counter readback, bench current, and live video are the authorities.</li>
+                  <li><b>Column-counter proof:</b> zero drift at every line start after the active-width fix - measured, not eyeballed.</li>
+                  <li><b>Current measurement</b> ruled out the power-droop theory: draw was <b>lower</b> in the failing condition.</li>
+                  <li><b>Honest severity:</b> contained issues are labeled containment, with root cause and proper fix tracked in the registry.</li>
+                </ul>
+              </div>
+
+              <div className="cs-sec">
+                <div className="cs-label">Outcome</div>
+                <div className="mstrip">
+                  <div className="ms"><b>1284×968</b><span>live UVC video</span></div>
+                  <div className="ms"><b>5-stage</b><span>demosaic pipeline</span></div>
+                  <div className="ms"><b>1</b><span>CDC point total</span></div>
+                  <div className="ms"><b>Q12</b><span>fixed-point BT.601</span></div>
+                  <div className="ms"><b>5</b><span>bugs debugged and closed</span></div>
+                  <div className="ms"><b>2</b><span>theories falsified</span></div>
+                </div>
+                <div className="tags" style={{ marginTop: "1.1rem" }}>{["Verilog", "Bilinear Demosaic", "Async FIFO / CDC", "BT.601 · YUV422", "Fixed-Point DSP", "FWFT", "UVC / FX3", "ILA", "Sensor Calibration"].map((t) => <span className="tag" key={t}>{t}</span>)}</div>
+              </div>
+            </div>
+          </div>
+          </CaseStudy>
+  );
+}
+
+function CsSdController({ standalone = false }) {
+  return (
+          <CaseStudy standalone={standalone}
+            id="sd-controller"
+            org="OrVis Semi · Industry"
+            orgTone="ind"
+            domain="Protocol · Storage · FSM Design"
+            title="Bare-Metal SDXC Controller in Pure Verilog"
+            role="Sole RTL designer: 9-module architecture, three protocol FSMs, shared SPI engine, buffer subsystem, UART observation path, and the complete hardware debug cycle."
+            impact="512-byte write → readback verified byte-for-byte on hardware · 6 bugs root-caused · no CPU anywhere in the system"
+            summary="A microSD card is a timing-sensitive, protocol-driven peripheral. This design initializes it, reads and writes 512-byte blocks, and proves data integrity on hardware - with no processor anywhere in the system."
+            tags={["Verilog", "SPI Mode 0", "SDXC / exFAT", "FSM Design", "BRAM", "Xilinx ILA"]}
+          >
+          <div className="cs-wrap">
+            <div className="cs-head">
+              <span className="cs-id">OrVis Semi · Spartan-7 XC7S50 · Boolean Board</span>
+              <div className="cs-meta">
+                <div className="m">Init clock<b>200 kHz</b></div>
+                <div className="m">Data clock<b>12.5 MHz</b></div>
+                <div className="m">Block size<b>512 B</b></div>
+                <div className="m">Card<b>SanDisk SDXC 128 GB</b></div>
+                <div className="m">SPI mode<b>Mode 0 · 3.3 V</b></div>
+              </div>
+            </div>
+            <div className="cs-body">
+              <div className="cs-sec">
+                <div className="cs-label">Problem</div>
+                <p>Read and write raw blocks on a modern SDXC card from FPGA fabric alone. SD-over-SPI demands exact command framing, response polling inside the NCR window, token detection, chip-select discipline across multi-byte transactions, and timeout handling at every stage - <b>get any one wrong and the card simply goes silent</b>, with no error message to read.</p>
+              </div>
+
+              <div className="cs-sec">
+                <div className="cs-label">Architecture</div>
+                <SdArchDiagram />
+              </div>
+
+              <div className="cs-sec">
+                <div className="cs-label">Initialization - the sequence that has to be perfect</div>
+                <InitSeq />
+                <p style={{ marginTop: "1.1rem" }}>Each command carries its spec-exact frame - <span className="mono">CMD0 CRC=0x95</span>, <span className="mono">CMD8 arg=0x1AA</span> with echo verification, <span className="mono">ACMD41 HCS=1</span> looping under a 1-second timeout with a 10 µs inter-command gap. <span className="mono">CMD58</span> reads the OCR: <b>CCS=1 confirmed</b>, so all addressing is block-based. Timeout counting starts only after the first real ACMD41 launch - a subtle race I fixed after finding valid responses being discarded at the timeout edge.</p>
+              </div>
+
+              <div className="cs-sec">
+                <div className="cs-label">Engineering decisions</div>
+                <div className="dec-grid">
+                  <div className="dec"><div className="dt">One SPI master, arbitrated - not three</div><div className="dd">The card exposes one SPI interface, so the design instantiates exactly one <span className="mono">spi_master_universal</span>. <span className="mono">sd_controller</span> muxes ownership by FSM state and state-gates chip-select, so inactive logic physically cannot glitch a live transfer.</div></div>
+                  <div className="dec"><div className="dt">Runtime clock divider, not two clocks</div><div className="dd">One SPI engine serves both regimes: <span className="mono">clk_div=250</span> (≈200 kHz) for spec-mandated slow init, <span className="mono">clk_div=4</span> (12.5 MHz) for data - no second clock domain, no CDC where none is needed.</div></div>
+                  <div className="dec"><div className="dt">Transaction framing lives in one place</div><div className="dd"><span className="mono">cs_hold</span> plus a dedicated LAST state in the SPI master decide whether CS stays low across bytes or releases with a programmed hold interval - command, token, data, and trailing bytes all inherit correct framing for free.</div></div>
+                  <div className="dec"><div className="dt">Failure is a first-class output</div><div className="dd">Sticky error flags with 3-bit stage codes (bad R1, token timeout, CRC reject, busy timeout…) mapped to LEDs - most protocol failures are diagnosable <b>without a waveform capture</b>.</div></div>
+                </div>
+              </div>
+
+              <div className="cs-sec">
+                <div className="cs-label">Silicon debug log - found, root-caused, fixed, proven</div>
+                <DebugLog title="sd_controller · bring-up incident log" bugs={SD_BUGS} />
+              </div>
+
+              <div className="cs-sec">
+                <div className="cs-label">Hardware validation</div>
+                <ul className="val-list">
+                  <li><b>Boot-sector signature</b> <span className="mono">55 AA</span> read correctly via CMD17 - framing, token, and 512-byte receive proven in one shot.</li>
+                  <li><b>exFAT navigated from raw blocks:</b> MBR → boot sector → root directory → allocation bitmap, locating a free region at <span className="mono">block 67072</span>.</li>
+                  <li><b>Write → readback integrity:</b> known payload written to block 67072; pre-write and post-readback UART dumps matched byte-for-byte.</li>
+                  <li><b>Every phase observable:</b> 16 LEDs carry init status, CCS, completion latches, and the live 3-bit write-error code.</li>
+                </ul>
+              </div>
+
+              <div className="cs-sec">
+                <div className="cs-label">Outcome</div>
+                <div className="mstrip">
+                  <div className="ms"><b>9</b><span>RTL modules</span></div>
+                  <div className="ms"><b>3+1</b><span>protocol FSMs + arbiter</span></div>
+                  <div className="ms"><b>1500+</b><span>lines Verilog</span></div>
+                  <div className="ms"><b>512 B</b><span>verified blocks</span></div>
+                  <div className="ms"><b>6</b><span>bugs root-caused</span></div>
+                  <div className="ms"><b>0</b><span>CPU in datapath</span></div>
+                </div>
+                <div className="tags" style={{ marginTop: "1.1rem" }}>{["Verilog", "SPI Mode 0", "SDXC / exFAT", "FSM Design", "BRAM", "Bounded Timeouts", "Xilinx ILA", "UART Debug", "XDC / false-path"].map((t) => <span className="tag" key={t}>{t}</span>)}</div>
+              </div>
+            </div>
+          </div>
+          </CaseStudy>
+  );
+}
+
+function CsAsicFlow({ standalone = false }) {
+  return (
+          <CaseStudy standalone={standalone}
+            id="asic-flow"
+            org={<>IIIT Delhi · <a className="plink" href="https://iiitd.ac.in/sneh" target="_blank" rel="noopener noreferrer">Prof. Sneh Saurabh</a></>}
+            orgTone="res"
+            domain="ASIC Front-to-Back"
+            title="2×2 Network-on-Chip - RTL to GDSII"
+            role="Executed every stage of the flow myself on the Cadence toolchain - directed verification in Xcelium, Genus synthesis, Conformal equivalence, Innovus place-and-route, and Tempus signoff."
+            impact="2.55 ns timing closure · WNS +814 ps · 1649 cells · clean GDSII at 90 nm"
+            summary="The complete Cadence flow, executed end to end on a 2×2 NoC - with formal equivalence between what was written and what was built."
+            tags={["Xcelium", "Genus", "Conformal", "Innovus", "Tempus", "DFT", "Tcl"]}
+          >
+          <div className="cs-wrap">
+            <div className="cs-head">
+              <span className="cs-id">Jan 2025 – Apr 2025 · Cadence toolchain · 90 nm</span>
+              <div className="cs-meta">
+                <div className="m">Timing closure<b>2.55 ns</b></div>
+                <div className="m">WNS<b>+814 ps</b></div>
+                <div className="m">Cells<b>1649</b></div>
+                <div className="m">Post-route setup<b>+110 ps</b></div>
+              </div>
+            </div>
+            <div className="cs-body">
+              <div className="cs-sec" style={{ marginBottom: "1.8rem" }}>
+                <GdsFlow />
+              </div>
+              <div className="cs-sec" style={{ marginBottom: 0 }}>
+                <p><b>Verify:</b> 4 modules (mesh, master, router, ProcessingUnit); 3 directed testbenches in <b>Xcelium</b> - 100% block, 80% code coverage. <b>Build:</b> <b>Genus</b> synthesis to 2.55 ns closure; RTL-vs-netlist equivalence in <b>Conformal</b> across all synthesis scenarios. <b>Implement:</b> <b>Innovus</b> placement, CTS, 9-layer routing at 0.5/0.8 utilization; DFT scan insertion; signoff STA in <b>Tempus</b> → clean GDSII.</p>
+              </div>
+            </div>
+          </div>
+          </CaseStudy>
+  );
+}
+
+function CsNocSimulator({ standalone = false }) {
+  return (
+          <CaseStudy standalone={standalone}
+            id="noc-simulator"
+            org={<>IIIT Delhi · <a className="plink" href="https://iiitd.ac.in/sdeb" target="_blank" rel="noopener noreferrer">Prof. Sujay Deb</a></>}
+            orgTone="res"
+            domain="Architecture Exploration · NoC"
+            title="3×3 Cycle-Accurate NoC Router Simulator"
+            role="Built the simulator end to end in Python - input buffers, switch allocation, crossbar, and XY/YX routing modeled at flit-level cycle accuracy."
+            impact="Dual-mode analysis: nominal (PVA) and Gaussian process variation (PVS · σ = 10% · ±3σ)"
+            summary="A 9-router mesh modeled cycle by cycle - the architecture-exploration companion to the RTL build."
+            tags={["Python", "XY/YX Routing", "HF/BF/TF Flits", "Process Variation"]}
+          >
+          <div className="cs-wrap">
+            <div className="cs-head">
+              <span className="cs-id">Jul 2024 – Dec 2024 · Python</span>
+            </div>
+            <div className="cs-body">
+              <div className="cs-sec" style={{ marginBottom: "1.2rem" }}>
+                <p>9-router mesh modeling input buffers, switch allocation, and crossbar; XY/YX routing with HF/BF/TF flit-level packets. Dual modes - nominal (<b>PVA</b>) and Gaussian process variation (<b>PVS</b>, σ = 10%, ±3σ) - the architecture-exploration companion to the RTL build.</p>
+              </div>
+              <div className="miniterm">{`> run --mode PVS --sigma 0.10
+[cyc 0042] `}<span className="k">R(1,1)</span>{` SA grant → `}<span className="v">XBAR</span>{`
+[cyc 0043] flit HF routed E→N  lat=`}<span className="v">7</span>{`
+[cyc 0051] pkt#12 delivered     lat=`}<span className="v">14</span>{`
+> latency report ......... `}<span className="k">OK</span></div>
+            </div>
+          </div>
+          </CaseStudy>
+  );
+}
+
+function CsDermaAi({ standalone = false }) {
+  return (
+          <CaseStudy standalone={standalone}
+            id="derma-ai"
+            org={<>IIIT Delhi · <a className="plink" href="https://iiitd.ac.in/jainendra" target="_blank" rel="noopener noreferrer">Prof. Jainendra Shukla</a></>}
+            orgTone="res"
+            domain="Machine Learning"
+            title="Derma AI - 10-Class Skin-Condition Classifier"
+            role="A dermatological image classifier built for the Machine Learning course: 10 skin-condition classes, an imbalanced real-world dataset, and a systematic comparison of classical machine learning against modern transfer-learning architectures."
+            impact="10 condition classes · 6 pretrained CNNs + classical baselines evaluated · ResNet-50 best at 68.38% validation accuracy"
+            summary="Can a network tell melanoma from eczema? 10 skin-condition classes and 8,620 dermatology images from repositories including ISIC and DermNet, heavy class imbalance handled with augmentation and resampling - and a wide comparison: six pretrained architectures, a from-scratch CNN, and classical baselines, with the overfitting gap reported rather than hidden."
+            tags={["CNN", "Transfer Learning", "ResNet-50", "HOG + Random Forest", "SVM · KNN", "Data Augmentation"]}
+          >
+          <div className="cs-wrap">
+            <div className="cs-head">
+              <span className="cs-id">IIIT Delhi · Machine Learning Coursework · ISIC · DermNet · Mendeley</span>
+              <div className="cs-meta">
+                <div className="m">Condition classes<b>10</b></div>
+                <div className="m">Training set<b>6,877 images</b></div>
+                <div className="m">Validation set<b>1,743 images</b></div>
+                <div className="m">Best model<b>ResNet-50</b></div>
+                <div className="m">Validation accuracy<b>68.38%</b></div>
+              </div>
+            </div>
+            <div className="cs-body">
+              <div className="cs-sec">
+                <div className="cs-label">Problem</div>
+                <p>Dermatological diagnosis is manual, subjective, and unevenly available - and the conditions that matter most are the hardest to call by eye. The task: classify <b>10 skin conditions</b> - eczema and acne through melanoma - from images that vary in skin tone, lighting, and image quality, on a dataset where <b>the rare, dangerous classes are exactly the underrepresented ones</b>.</p>
+              </div>
+
+              <div className="cs-sec">
+                <div className="cs-label">Pipeline - one dataset, three approaches</div>
+                <MlPipelineDiagram />
+              </div>
+
+              <div className="cs-sec">
+                <div className="cs-label">Methodology - key decisions</div>
+                <div className="dec-grid">
+                  <div className="dec"><div className="dt">Imbalance treated at the data layer</div><div className="dd">Eczema-heavy, melanoma-poor: augmentation (rotation, zoom, flip, crop) and resampling rebalanced the training set, with <span className="mono">224×224</span> resizing, <span className="mono">[0,1]</span> normalization, and brightness/contrast adjustment applied for consistency across models.</div></div>
+                  <div className="dec"><div className="dt">Classical baselines kept in the race</div><div className="dd">HOG features (<span className="mono">9 orientations · 8×8 px cells · 2×2 blocks</span>) fused with color histograms into a 100-tree Random Forest, alongside SVM and KNN - so the deep-learning gains are measured against a real floor: SVM <b>33.87%</b> (ROC AUC 0.7483), KNN <b>19.70%</b>.</div></div>
+                  <div className="dec"><div className="dt">Transfer learning as a sweep, not a pick</div><div className="dd">Six pretrained architectures evaluated on the same 10-class task. Depth won - ResNet-50 reached <b>68.38%</b> validation while the lightweight mobile models (MobileNetV2/V3Small, NASNetMobile) stayed below 20% - a negative result recorded, not discarded.</div></div>
+                  <div className="dec"><div className="dt">Overfitting reported, not hidden</div><div className="dd">ResNet-50's <span className="mono">89.59%</span> train vs <span className="mono">68.38%</span> validation gap is flagged in the analysis, and the confusion matrix traces the misses: Herpes HPV, vascular tumors, and melanoma confuse one another where features overlap and training data is thinnest.</div></div>
+                </div>
+              </div>
+
+              <div className="cs-sec">
+                <div className="cs-label">The from-scratch floor - Sequential CNN</div>
+                <CnnFlow />
+                <p style={{ marginTop: "1.1rem" }}>Trained with <b>Adam</b> on categorical cross-entropy for 20 epochs with early stopping, it managed <span className="mono">26.77%</span> train / <span className="mono">30.89%</span> validation - and it stayed in the benchmark anyway, because a from-scratch floor is what makes the transfer-learning margin measurable rather than assumed.</p>
+              </div>
+
+              <div className="cs-sec">
+                <div className="cs-label">Model benchmark - measured, not asserted</div>
+                <MlBenchmarkChart />
+              </div>
+
+              <div className="cs-sec">
+                <div className="cs-label">Evaluation - read class-wise, not just top-line</div>
+                <ul className="val-list">
+                  <li><b>Metrics beyond accuracy:</b> precision, recall, and F1-score evaluated per class, not just as a single headline number.</li>
+                  <li><b>Confusion matrix:</b> diagonal-dominant overall, with residual confusion concentrated in rare categories like vascular tumors and melanoma.</li>
+                  <li><b>Class-wise reading:</b> high precision on balanced classes such as eczema and psoriasis; lower recall exactly where training data is thinnest.</li>
+                  <li><b>Separability beyond accuracy:</b> the classical baselines carry ROC AUC alongside raw accuracy - ranking quality, not just correctness.</li>
+                </ul>
+              </div>
+
+              <div className="cs-sec">
+                <div className="cs-label">Outcome</div>
+                <div className="mstrip">
+                  <div className="ms"><b>10</b><span>condition classes</span></div>
+                  <div className="ms"><b>6,877</b><span>training images</span></div>
+                  <div className="ms"><b>1,743</b><span>validation images</span></div>
+                  <div className="ms"><b>68.38%</b><span>best validation</span></div>
+                  <div className="ms"><b>89.59%</b><span>ResNet-50 training</span></div>
+                  <div className="ms"><b>224×224</b><span>model input</span></div>
+                </div>
+                <div className="tags" style={{ marginTop: "1.1rem" }}>{["CNN", "Transfer Learning", "ResNet-50", "EfficientNetB0", "VGG16", "HOG Features", "Random Forest", "SVM", "KNN", "Data Augmentation", "Confusion-Matrix Analysis"].map((t) => <span className="tag" key={t}>{t}</span>)}</div>
+              </div>
+            </div>
+          </div>
+          </CaseStudy>
+  );
+}
+
+
+const STUDIES = {
+  "camera-pipeline": CsCameraPipeline,
+  "sd-controller": CsSdController,
+  "asic-flow": CsAsicFlow,
+  "noc-simulator": CsNocSimulator,
+  "derma-ai": CsDermaAi,
+};
+
+
 /* ============================================================
    APP
    ============================================================ */
-export default function App() {
+export default function App({ page = "home" }) {
   const [scrolled, setScrolled] = useState(false);
   const [menu, setMenu] = useState(false);
   const [active, setActive] = useState("");
@@ -1533,6 +1868,46 @@ export default function App() {
   }, []);
 
   const go = (id) => { setMenu(false); document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }); };
+
+  /* dedicated project page: site header, the expanded case study, footer */
+  const Study = STUDIES[page];
+  if (Study) {
+    return (
+      <div className={`yro${light ? " light" : ""}`}>
+        <a className="skip" href="#main">Skip to content</a>
+        <nav className="nav scrolled">
+          <div className="nav-in">
+            <a href="/" className="mono-logo">Yrj<span className="dot">Ojha</span></a>
+            <div className="nav-right">
+              <ul className="nav-links">
+                <li><a href="/">Back to portfolio</a></li>
+                <li><a className="nav-cta" href={RESUME_PDF}><span aria-hidden="true">↓</span>Résumé</a></li>
+              </ul>
+              <button className="theme-btn" aria-label={light ? "Switch to dark theme" : "Switch to light theme"} onClick={toggleTheme}>
+                {light ? <IcoMoon /> : <IcoSun />}
+              </button>
+            </div>
+          </div>
+        </nav>
+        <div className="wrap" id="top">
+          <main id="main" tabIndex={-1} style={{ outline: "none", paddingTop: "6.5rem" }}>
+            <section className="section" style={{ paddingTop: 0 }}>
+              <p style={{ margin: "0 0 1.2rem" }}><a className="plink" href="/">← Back to portfolio</a></p>
+              <Study standalone />
+              <p style={{ marginTop: "1.6rem" }}><a className="plink" href="/">← Back to portfolio</a> · <a className="plink" href={RESUME_PDF}>Résumé (PDF)</a></p>
+            </section>
+          </main>
+          <footer className="footer">
+            <div className="footer-in">
+              <div>© 2026 Yash Raj Ojha</div>
+              <div className="mid"><a href="/">Portfolio</a><a href="/#contact">Contact</a></div>
+              <div>Built with precision. Verified on hardware.</div>
+            </div>
+          </footer>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={`yro${light ? " light" : ""}`}>
@@ -1669,161 +2044,9 @@ export default function App() {
               <p className="sec-sub">Two systems built as the sole RTL designer. Each card is the 15-second version; open it for the complete engineering record - architecture, decisions, the bug log, and the hardware proof.</p></Reveal>
           </div>
 
-          <CaseStudy
-            id="camera-pipeline"
-            org="OrVis Semi · Industry"
-            orgTone="ind"
-            domain="Image Processing · CDC · Real-Time Streaming"
-            title="FPGA-Based Real-Time Imaging Pipeline"
-            role="Owned the full FPGA video path - demosaic, calibration, color conversion, the clock-domain crossing, and serialization to a hardware-fixed 8-bit bus - plus the debug campaign that made it stable."
-            impact="1284×968 live UVC video · exactly 1 CDC point · 5 bugs debugged and closed, 2 theories falsified on the bench"
-            summary="Raw 12-bit Bayer in, standard UVC video out - plug-and-play in any host viewer. Demosaic, white balance, and color conversion all run at pixel rate in Verilog, across two asynchronous clock domains, against a USB firmware this design could not modify."
-            tags={["Verilog", "Bilinear Demosaic", "Async FIFO / CDC", "BT.601 · YUV422", "Fixed-Point DSP", "UVC / FX3"]}
-          >
-          <div className="cs-wrap">
-            <div className="cs-head">
-              <span className="cs-id">OrVis Semi · Industrial CMOS Image Sensor · Artix-7 · Cypress FX3</span>
-              <div className="cs-meta">
-                <div className="m">Active frame<b>1284 × 968</b></div>
-                <div className="m">Pixel clock<b>~50 MHz</b></div>
-                <div className="m">USB clock<b>100 MHz</b></div>
-                <div className="m">CDC points<b>Exactly 1</b></div>
-                <div className="m">Host software<b>None (UVC)</b></div>
-              </div>
-            </div>
-            <div className="cs-body">
-              <div className="cs-sec">
-                <div className="cs-label">Problem - four constraints that shaped everything</div>
-                <p><b>The sensor cannot be paused.</b> Pixels arrive every clock, forever - any stage that could "wait" is architecturally invalid. <b>The USB firmware is owned by another team</b> - the FPGA must conform exactly to its declared resolution, format, and timing, never the reverse. <b>The FX3 bus is 8 bits with no GPIF-II control signals routed</b> - a permanent PCB limitation, so sync had to be folded into the data path. And <b>the two clock domains are truly asynchronous</b> - no fixed phase relationship exists.</p>
-              </div>
+          <CsCameraPipeline />
 
-              <div className="cs-sec">
-                <div className="cs-label">Architecture - two clock domains, one crossing</div>
-                <CdcPipeline />
-              </div>
-
-              <div className="cs-sec">
-                <div className="cs-label">Engineering decisions</div>
-                <div className="dec-grid">
-                  <div className="dec"><div className="dt">Pipeline, not FSM - forced by physics</div><div className="dd">The demosaic is a fixed 5-stage pipeline with <b>no state machine</b>: bilinear interpolation over a 3×3 window from three BRAM line buffers, one pixel per clock, edge replication at frame borders. An earlier design with a stall input was rejected once continuous streaming became the constraint.</div></div>
-                  <div className="dec"><div className="dt">Exactly one CDC - concentrated risk</div><div className="dd">All clock-domain risk lives in a single async FIFO (18-bit × 1025, FWFT). The FIFO word is <span className="mono">{"{vsync, hsync, yuv[15:0]}"}</span> - sync crosses in lockstep with its pixel data, so no separate synchronizer and no data/sync skew is even possible.</div></div>
-                  <div className="dec"><div className="dt">Rate matching by construction</div><div className="dd">fUSB = 2·fPIX. One 16-bit YUV word covers two pixels; the serializer emits two bytes per word. Long-run rates match exactly - the FIFO absorbs only instantaneous phase jitter, which is all an async FIFO should ever be asked to do.</div></div>
-                  <div className="dec"><div className="dt">Precision kept, division eliminated</div><div className="dd">BT.601 in Q12 fixed-point (÷4096, not ÷256) preserves the full 12-bit input through conversion - a lower-precision version was built and reverted over banding risk. Rounding bias <span className="mono">+2048</span>, chroma offset <span className="mono">+524288</span>, all shifts, zero dividers. Saturation is compare-and-clamp, never a truncating bit-slice.</div></div>
-                  <div className="dec"><div className="dt">Serializer keyed to data, not to cycles</div><div className="dd">The 2-state serializer FSM advances on the FIFO's read-data-valid timing rather than a fixed cycle count - correct under any FIFO latency variation instead of assuming one.</div></div>
-                  <div className="dec"><div className="dt">Calibration treated as engineering</div><div className="dd">Gray-world white balance against a measured reference: Q8 gains <span className="mono">R=336 · G=256 · B=441</span>. An IR-cut filter was added after outdoor captures showed physically impossible readings (black objects brighter than white) - then gains were re-derived. A residual black-level offset was <b>proven by a two-target experiment</b> and documented with its correct future fix, not hidden.</div></div>
-                </div>
-              </div>
-
-              <div className="cs-sec">
-                <div className="cs-label">Silicon debug log - the bring-up story</div>
-                <DebugLog title="imaging_pipeline · bring-up incident log" bugs={CAM_BUGS} falsified={CAM_FALSIFIED} />
-              </div>
-
-              <div className="cs-sec">
-                <div className="cs-label">Validation principle</div>
-                <ul className="val-list">
-                  <li><b>Hardware-first:</b> no claim in the design record rests on simulation alone - ILA capture, counter readback, bench current, and live video are the authorities.</li>
-                  <li><b>Column-counter proof:</b> zero drift at every line start after the active-width fix - measured, not eyeballed.</li>
-                  <li><b>Current measurement</b> ruled out the power-droop theory: draw was <b>lower</b> in the failing condition.</li>
-                  <li><b>Honest severity:</b> contained issues are labeled containment, with root cause and proper fix tracked in the registry.</li>
-                </ul>
-              </div>
-
-              <div className="cs-sec">
-                <div className="cs-label">Outcome</div>
-                <div className="mstrip">
-                  <div className="ms"><b>1284×968</b><span>live UVC video</span></div>
-                  <div className="ms"><b>5-stage</b><span>demosaic pipeline</span></div>
-                  <div className="ms"><b>1</b><span>CDC point total</span></div>
-                  <div className="ms"><b>Q12</b><span>fixed-point BT.601</span></div>
-                  <div className="ms"><b>5</b><span>bugs debugged and closed</span></div>
-                  <div className="ms"><b>2</b><span>theories falsified</span></div>
-                </div>
-                <div className="tags" style={{ marginTop: "1.1rem" }}>{["Verilog", "Bilinear Demosaic", "Async FIFO / CDC", "BT.601 · YUV422", "Fixed-Point DSP", "FWFT", "UVC / FX3", "ILA", "Sensor Calibration"].map((t) => <span className="tag" key={t}>{t}</span>)}</div>
-              </div>
-            </div>
-          </div>
-          </CaseStudy>
-
-          <CaseStudy
-            id="sd-controller"
-            org="OrVis Semi · Industry"
-            orgTone="ind"
-            domain="Protocol · Storage · FSM Design"
-            title="Bare-Metal SDXC Controller in Pure Verilog"
-            role="Sole RTL designer: 9-module architecture, three protocol FSMs, shared SPI engine, buffer subsystem, UART observation path, and the complete hardware debug cycle."
-            impact="512-byte write → readback verified byte-for-byte on hardware · 6 bugs root-caused · no CPU anywhere in the system"
-            summary="A microSD card is a timing-sensitive, protocol-driven peripheral. This design initializes it, reads and writes 512-byte blocks, and proves data integrity on hardware - with no processor anywhere in the system."
-            tags={["Verilog", "SPI Mode 0", "SDXC / exFAT", "FSM Design", "BRAM", "Xilinx ILA"]}
-          >
-          <div className="cs-wrap">
-            <div className="cs-head">
-              <span className="cs-id">OrVis Semi · Spartan-7 XC7S50 · Boolean Board</span>
-              <div className="cs-meta">
-                <div className="m">Init clock<b>200 kHz</b></div>
-                <div className="m">Data clock<b>12.5 MHz</b></div>
-                <div className="m">Block size<b>512 B</b></div>
-                <div className="m">Card<b>SanDisk SDXC 128 GB</b></div>
-                <div className="m">SPI mode<b>Mode 0 · 3.3 V</b></div>
-              </div>
-            </div>
-            <div className="cs-body">
-              <div className="cs-sec">
-                <div className="cs-label">Problem</div>
-                <p>Read and write raw blocks on a modern SDXC card from FPGA fabric alone. SD-over-SPI demands exact command framing, response polling inside the NCR window, token detection, chip-select discipline across multi-byte transactions, and timeout handling at every stage - <b>get any one wrong and the card simply goes silent</b>, with no error message to read.</p>
-              </div>
-
-              <div className="cs-sec">
-                <div className="cs-label">Architecture</div>
-                <SdArchDiagram />
-              </div>
-
-              <div className="cs-sec">
-                <div className="cs-label">Initialization - the sequence that has to be perfect</div>
-                <InitSeq />
-                <p style={{ marginTop: "1.1rem" }}>Each command carries its spec-exact frame - <span className="mono">CMD0 CRC=0x95</span>, <span className="mono">CMD8 arg=0x1AA</span> with echo verification, <span className="mono">ACMD41 HCS=1</span> looping under a 1-second timeout with a 10 µs inter-command gap. <span className="mono">CMD58</span> reads the OCR: <b>CCS=1 confirmed</b>, so all addressing is block-based. Timeout counting starts only after the first real ACMD41 launch - a subtle race I fixed after finding valid responses being discarded at the timeout edge.</p>
-              </div>
-
-              <div className="cs-sec">
-                <div className="cs-label">Engineering decisions</div>
-                <div className="dec-grid">
-                  <div className="dec"><div className="dt">One SPI master, arbitrated - not three</div><div className="dd">The card exposes one SPI interface, so the design instantiates exactly one <span className="mono">spi_master_universal</span>. <span className="mono">sd_controller</span> muxes ownership by FSM state and state-gates chip-select, so inactive logic physically cannot glitch a live transfer.</div></div>
-                  <div className="dec"><div className="dt">Runtime clock divider, not two clocks</div><div className="dd">One SPI engine serves both regimes: <span className="mono">clk_div=250</span> (≈200 kHz) for spec-mandated slow init, <span className="mono">clk_div=4</span> (12.5 MHz) for data - no second clock domain, no CDC where none is needed.</div></div>
-                  <div className="dec"><div className="dt">Transaction framing lives in one place</div><div className="dd"><span className="mono">cs_hold</span> plus a dedicated LAST state in the SPI master decide whether CS stays low across bytes or releases with a programmed hold interval - command, token, data, and trailing bytes all inherit correct framing for free.</div></div>
-                  <div className="dec"><div className="dt">Failure is a first-class output</div><div className="dd">Sticky error flags with 3-bit stage codes (bad R1, token timeout, CRC reject, busy timeout…) mapped to LEDs - most protocol failures are diagnosable <b>without a waveform capture</b>.</div></div>
-                </div>
-              </div>
-
-              <div className="cs-sec">
-                <div className="cs-label">Silicon debug log - found, root-caused, fixed, proven</div>
-                <DebugLog title="sd_controller · bring-up incident log" bugs={SD_BUGS} />
-              </div>
-
-              <div className="cs-sec">
-                <div className="cs-label">Hardware validation</div>
-                <ul className="val-list">
-                  <li><b>Boot-sector signature</b> <span className="mono">55 AA</span> read correctly via CMD17 - framing, token, and 512-byte receive proven in one shot.</li>
-                  <li><b>exFAT navigated from raw blocks:</b> MBR → boot sector → root directory → allocation bitmap, locating a free region at <span className="mono">block 67072</span>.</li>
-                  <li><b>Write → readback integrity:</b> known payload written to block 67072; pre-write and post-readback UART dumps matched byte-for-byte.</li>
-                  <li><b>Every phase observable:</b> 16 LEDs carry init status, CCS, completion latches, and the live 3-bit write-error code.</li>
-                </ul>
-              </div>
-
-              <div className="cs-sec">
-                <div className="cs-label">Outcome</div>
-                <div className="mstrip">
-                  <div className="ms"><b>9</b><span>RTL modules</span></div>
-                  <div className="ms"><b>3+1</b><span>protocol FSMs + arbiter</span></div>
-                  <div className="ms"><b>1500+</b><span>lines Verilog</span></div>
-                  <div className="ms"><b>512 B</b><span>verified blocks</span></div>
-                  <div className="ms"><b>6</b><span>bugs root-caused</span></div>
-                  <div className="ms"><b>0</b><span>CPU in datapath</span></div>
-                </div>
-                <div className="tags" style={{ marginTop: "1.1rem" }}>{["Verilog", "SPI Mode 0", "SDXC / exFAT", "FSM Design", "BRAM", "Bounded Timeouts", "Xilinx ILA", "UART Debug", "XDC / false-path"].map((t) => <span className="tag" key={t}>{t}</span>)}</div>
-              </div>
-            </div>
-          </div>
-          </CaseStudy>
+          <CsSdController />
         </section>
 
         {/* ================= ACADEMIC RESEARCH - IIIT Delhi ================= */}
@@ -1834,145 +2057,11 @@ export default function App() {
               <p className="sec-sub">Network-on-Chip work under two advisors - the fabric taken through the complete Cadence RTL-to-GDSII flow, and a cycle-accurate simulator for architecture exploration - plus a machine-learning course project in medical imaging.</p></Reveal>
           </div>
 
-          <CaseStudy
-            id="asic-flow"
-            org={<>IIIT Delhi · <a className="plink" href="https://iiitd.ac.in/sneh" target="_blank" rel="noopener noreferrer">Prof. Sneh Saurabh</a></>}
-            orgTone="res"
-            domain="ASIC Front-to-Back"
-            title="2×2 Network-on-Chip - RTL to GDSII"
-            role="Executed every stage of the flow myself on the Cadence toolchain - directed verification in Xcelium, Genus synthesis, Conformal equivalence, Innovus place-and-route, and Tempus signoff."
-            impact="2.55 ns timing closure · WNS +814 ps · 1649 cells · clean GDSII at 90 nm"
-            summary="The complete Cadence flow, executed end to end on a 2×2 NoC - with formal equivalence between what was written and what was built."
-            tags={["Xcelium", "Genus", "Conformal", "Innovus", "Tempus", "DFT", "Tcl"]}
-          >
-          <div className="cs-wrap">
-            <div className="cs-head">
-              <span className="cs-id">Jan 2025 – Apr 2025 · Cadence toolchain · 90 nm</span>
-              <div className="cs-meta">
-                <div className="m">Timing closure<b>2.55 ns</b></div>
-                <div className="m">WNS<b>+814 ps</b></div>
-                <div className="m">Cells<b>1649</b></div>
-                <div className="m">Post-route setup<b>+110 ps</b></div>
-              </div>
-            </div>
-            <div className="cs-body">
-              <div className="cs-sec" style={{ marginBottom: "1.8rem" }}>
-                <GdsFlow />
-              </div>
-              <div className="cs-sec" style={{ marginBottom: 0 }}>
-                <p><b>Verify:</b> 4 modules (mesh, master, router, ProcessingUnit); 3 directed testbenches in <b>Xcelium</b> - 100% block, 80% code coverage. <b>Build:</b> <b>Genus</b> synthesis to 2.55 ns closure; RTL-vs-netlist equivalence in <b>Conformal</b> across all synthesis scenarios. <b>Implement:</b> <b>Innovus</b> placement, CTS, 9-layer routing at 0.5/0.8 utilization; DFT scan insertion; signoff STA in <b>Tempus</b> → clean GDSII.</p>
-              </div>
-            </div>
-          </div>
-          </CaseStudy>
+          <CsAsicFlow />
 
-          <CaseStudy
-            id="noc-simulator"
-            org={<>IIIT Delhi · <a className="plink" href="https://iiitd.ac.in/sdeb" target="_blank" rel="noopener noreferrer">Prof. Sujay Deb</a></>}
-            orgTone="res"
-            domain="Architecture Exploration · NoC"
-            title="3×3 Cycle-Accurate NoC Router Simulator"
-            role="Built the simulator end to end in Python - input buffers, switch allocation, crossbar, and XY/YX routing modeled at flit-level cycle accuracy."
-            impact="Dual-mode analysis: nominal (PVA) and Gaussian process variation (PVS · σ = 10% · ±3σ)"
-            summary="A 9-router mesh modeled cycle by cycle - the architecture-exploration companion to the RTL build."
-            tags={["Python", "XY/YX Routing", "HF/BF/TF Flits", "Process Variation"]}
-          >
-          <div className="cs-wrap">
-            <div className="cs-head">
-              <span className="cs-id">Jul 2024 – Dec 2024 · Python</span>
-            </div>
-            <div className="cs-body">
-              <div className="cs-sec" style={{ marginBottom: "1.2rem" }}>
-                <p>9-router mesh modeling input buffers, switch allocation, and crossbar; XY/YX routing with HF/BF/TF flit-level packets. Dual modes - nominal (<b>PVA</b>) and Gaussian process variation (<b>PVS</b>, σ = 10%, ±3σ) - the architecture-exploration companion to the RTL build.</p>
-              </div>
-              <div className="miniterm">{`> run --mode PVS --sigma 0.10
-[cyc 0042] `}<span className="k">R(1,1)</span>{` SA grant → `}<span className="v">XBAR</span>{`
-[cyc 0043] flit HF routed E→N  lat=`}<span className="v">7</span>{`
-[cyc 0051] pkt#12 delivered     lat=`}<span className="v">14</span>{`
-> latency report ......... `}<span className="k">OK</span></div>
-            </div>
-          </div>
-          </CaseStudy>
+          <CsNocSimulator />
 
-          <CaseStudy
-            id="derma-ai"
-            org={<>IIIT Delhi · <a className="plink" href="https://iiitd.ac.in/jainendra" target="_blank" rel="noopener noreferrer">Prof. Jainendra Shukla</a></>}
-            orgTone="res"
-            domain="Machine Learning"
-            title="Derma AI - 10-Class Skin-Condition Classifier"
-            role="A dermatological image classifier built for the Machine Learning course: 10 skin-condition classes, an imbalanced real-world dataset, and a systematic comparison of classical machine learning against modern transfer-learning architectures."
-            impact="10 condition classes · 6 pretrained CNNs + classical baselines evaluated · ResNet-50 best at 68.38% validation accuracy"
-            summary="Can a network tell melanoma from eczema? 10 skin-condition classes and 8,620 dermatology images from repositories including ISIC and DermNet, heavy class imbalance handled with augmentation and resampling - and a wide comparison: six pretrained architectures, a from-scratch CNN, and classical baselines, with the overfitting gap reported rather than hidden."
-            tags={["CNN", "Transfer Learning", "ResNet-50", "HOG + Random Forest", "SVM · KNN", "Data Augmentation"]}
-          >
-          <div className="cs-wrap">
-            <div className="cs-head">
-              <span className="cs-id">IIIT Delhi · Machine Learning Coursework · ISIC · DermNet · Mendeley</span>
-              <div className="cs-meta">
-                <div className="m">Condition classes<b>10</b></div>
-                <div className="m">Training set<b>6,877 images</b></div>
-                <div className="m">Validation set<b>1,743 images</b></div>
-                <div className="m">Best model<b>ResNet-50</b></div>
-                <div className="m">Validation accuracy<b>68.38%</b></div>
-              </div>
-            </div>
-            <div className="cs-body">
-              <div className="cs-sec">
-                <div className="cs-label">Problem</div>
-                <p>Dermatological diagnosis is manual, subjective, and unevenly available - and the conditions that matter most are the hardest to call by eye. The task: classify <b>10 skin conditions</b> - eczema and acne through melanoma - from images that vary in skin tone, lighting, and image quality, on a dataset where <b>the rare, dangerous classes are exactly the underrepresented ones</b>.</p>
-              </div>
-
-              <div className="cs-sec">
-                <div className="cs-label">Pipeline - one dataset, three approaches</div>
-                <MlPipelineDiagram />
-              </div>
-
-              <div className="cs-sec">
-                <div className="cs-label">Methodology - key decisions</div>
-                <div className="dec-grid">
-                  <div className="dec"><div className="dt">Imbalance treated at the data layer</div><div className="dd">Eczema-heavy, melanoma-poor: augmentation (rotation, zoom, flip, crop) and resampling rebalanced the training set, with <span className="mono">224×224</span> resizing, <span className="mono">[0,1]</span> normalization, and brightness/contrast adjustment applied for consistency across models.</div></div>
-                  <div className="dec"><div className="dt">Classical baselines kept in the race</div><div className="dd">HOG features (<span className="mono">9 orientations · 8×8 px cells · 2×2 blocks</span>) fused with color histograms into a 100-tree Random Forest, alongside SVM and KNN - so the deep-learning gains are measured against a real floor: SVM <b>33.87%</b> (ROC AUC 0.7483), KNN <b>19.70%</b>.</div></div>
-                  <div className="dec"><div className="dt">Transfer learning as a sweep, not a pick</div><div className="dd">Six pretrained architectures evaluated on the same 10-class task. Depth won - ResNet-50 reached <b>68.38%</b> validation while the lightweight mobile models (MobileNetV2/V3Small, NASNetMobile) stayed below 20% - a negative result recorded, not discarded.</div></div>
-                  <div className="dec"><div className="dt">Overfitting reported, not hidden</div><div className="dd">ResNet-50's <span className="mono">89.59%</span> train vs <span className="mono">68.38%</span> validation gap is flagged in the analysis, and the confusion matrix traces the misses: Herpes HPV, vascular tumors, and melanoma confuse one another where features overlap and training data is thinnest.</div></div>
-                </div>
-              </div>
-
-              <div className="cs-sec">
-                <div className="cs-label">The from-scratch floor - Sequential CNN</div>
-                <CnnFlow />
-                <p style={{ marginTop: "1.1rem" }}>Trained with <b>Adam</b> on categorical cross-entropy for 20 epochs with early stopping, it managed <span className="mono">26.77%</span> train / <span className="mono">30.89%</span> validation - and it stayed in the benchmark anyway, because a from-scratch floor is what makes the transfer-learning margin measurable rather than assumed.</p>
-              </div>
-
-              <div className="cs-sec">
-                <div className="cs-label">Model benchmark - measured, not asserted</div>
-                <MlBenchmarkChart />
-              </div>
-
-              <div className="cs-sec">
-                <div className="cs-label">Evaluation - read class-wise, not just top-line</div>
-                <ul className="val-list">
-                  <li><b>Metrics beyond accuracy:</b> precision, recall, and F1-score evaluated per class, not just as a single headline number.</li>
-                  <li><b>Confusion matrix:</b> diagonal-dominant overall, with residual confusion concentrated in rare categories like vascular tumors and melanoma.</li>
-                  <li><b>Class-wise reading:</b> high precision on balanced classes such as eczema and psoriasis; lower recall exactly where training data is thinnest.</li>
-                  <li><b>Separability beyond accuracy:</b> the classical baselines carry ROC AUC alongside raw accuracy - ranking quality, not just correctness.</li>
-                </ul>
-              </div>
-
-              <div className="cs-sec">
-                <div className="cs-label">Outcome</div>
-                <div className="mstrip">
-                  <div className="ms"><b>10</b><span>condition classes</span></div>
-                  <div className="ms"><b>6,877</b><span>training images</span></div>
-                  <div className="ms"><b>1,743</b><span>validation images</span></div>
-                  <div className="ms"><b>68.38%</b><span>best validation</span></div>
-                  <div className="ms"><b>89.59%</b><span>ResNet-50 training</span></div>
-                  <div className="ms"><b>224×224</b><span>model input</span></div>
-                </div>
-                <div className="tags" style={{ marginTop: "1.1rem" }}>{["CNN", "Transfer Learning", "ResNet-50", "EfficientNetB0", "VGG16", "HOG Features", "Random Forest", "SVM", "KNN", "Data Augmentation", "Confusion-Matrix Analysis"].map((t) => <span className="tag" key={t}>{t}</span>)}</div>
-              </div>
-            </div>
-          </div>
-          </CaseStudy>
+          <CsDermaAi />
         </section>
 
         {/* ================= SKILLS ================= */}
