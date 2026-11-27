@@ -1,4 +1,7 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
+
+/* useLayoutEffect warns during SSR; fall back to useEffect on the server */
+const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 /* ============================================================
    YASH RAJ OJHA - Silicon Foundry Dark v2
@@ -6,7 +9,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
    No external libraries. All diagrams are hand-built SVG/Canvas.
    ============================================================ */
 
-const STYLES = `
+export const STYLES = `
 @import url('https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;500;700&family=Roboto+Flex:opsz,wght@8..144,400..700&family=Roboto:wght@400;500;700&display=swap');
 
 .yro *{box-sizing:border-box;margin:0;padding:0}
@@ -353,8 +356,8 @@ const STYLES = `
 .footer-in .mid{display:flex;gap:1.3rem;flex-wrap:wrap}
 .footer-in a:hover{color:var(--cyan)}
 
-.reveal{opacity:0;transform:translateY(28px);transition:opacity .5s ease-out,transform .5s ease-out}
-.reveal.in{opacity:1;transform:none}
+.js .reveal{opacity:0;transform:translateY(28px);transition:opacity .5s ease-out,transform .5s ease-out}
+.js .reveal.in{opacity:1;transform:none}
 
 /* long-form body copy is justified; headings, labels, badges, buttons and metrics are not */
 .about-prose p,.sec-sub,.cs-sec p,.dec .dd,.pc-role,.pc-sum,.jny-prose p,.tl-de,.side-card p,.dbg-cell p,.falsified p,.contact .sub{text-align:justify}
@@ -525,7 +528,7 @@ const STYLES = `
   .die{animation:none;transform:rotateX(52deg) rotateZ(0)}
   .die-glow{animation:none;opacity:.97}
   .csp::after,.term-cursor,.hero .kicker::before{animation:none}
-  .reveal{opacity:1;transform:none;transition:none}
+  .js .reveal{opacity:1;transform:none;transition:none}
   .skrow:hover .trace{animation:none}
   .flowdot,.spiflow{animation:none;display:none}
   .wave i{animation:none;transform:scaleY(.7)}
@@ -1478,13 +1481,18 @@ export default function App() {
   const [active, setActive] = useState("");
   /* saved preference wins; otherwise follow the system (and keep following it
      until the user explicitly toggles — only the toggle writes localStorage) */
-  const [light, setLight] = useState(() => {
+  /* initial state must be deterministic (false) so the client's first render
+     matches the prerendered HTML; the saved/system preference is applied in a
+     layout effect right after, before paint */
+  const [light, setLight] = useState(false);
+  useIsoLayoutEffect(() => {
+    let pref = false;
     try {
       const saved = localStorage.getItem("yro-theme");
-      if (saved) return saved === "light";
-      return window.matchMedia("(prefers-color-scheme: light)").matches;
-    } catch { return false; }
-  });
+      pref = saved ? saved === "light" : window.matchMedia("(prefers-color-scheme: light)").matches;
+    } catch { pref = false; }
+    if (pref) setLight(true);
+  }, []);
   const toggleTheme = () => {
     try { localStorage.setItem("yro-theme", light ? "dark" : "light"); } catch { /* private mode */ }
     setLight((l) => !l);
@@ -1499,9 +1507,12 @@ export default function App() {
   }, [light]);
 
   useEffect(() => {
+    /* production: the prerender step already inlined STYLES as #yro-styles */
+    if (document.getElementById("yro-styles")) return;
     const s = document.createElement("style");
+    s.id = "yro-styles-dev";
     s.textContent = STYLES; document.head.appendChild(s);
-    return () => { document.head.removeChild(s); };
+    return () => { s.remove(); };
   }, []);
 
   useEffect(() => {
