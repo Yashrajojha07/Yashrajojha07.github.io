@@ -19,3 +19,15 @@ out = out.replace('<div id="root"></div>', () => `<div id="root">${appHtml}</div
 
 await fs.writeFile(file, out);
 console.log(`prerendered index.html: ${appHtml.length} chars of app HTML`);
+
+// sitemap.xml: absolute URLs with trailing slash (matches the canonical), lastmod = build date
+const SITE = "https://yashrajojha07.github.io";
+const pages = ["/"];
+const lastmod = new Date().toISOString().slice(0, 10);
+const sitemap =
+  `<?xml version="1.0" encoding="UTF-8"?>\n` +
+  `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+  pages.map((p) => `  <url>\n    <loc>${SITE}${p}</loc>\n    <lastmod>${lastmod}</lastmod>\n  </url>\n`).join("") +
+  `</urlset>\n`;
+await fs.writeFile(path.join(dist, "sitemap.xml"), sitemap);
+console.log(`sitemap.xml: ${pages.length} url(s), lastmod ${lastmod}`);
