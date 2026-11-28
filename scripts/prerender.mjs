@@ -53,7 +53,7 @@ function buildPage(page) {
       mainEntityOfPage: url,
       author: { "@id": `${SITE}/#person` },
       about: m.about,
-      image: `${SITE}/og-image.png`,
+      image: `${SITE}/og-image-v2.png`,
     };
     out = out.replace("</head>", () => `<script type="application/ld+json">${JSON.stringify(ld)}</script>\n<script>window.__PAGE__=${JSON.stringify(page)}</script>\n</head>`);
   }
