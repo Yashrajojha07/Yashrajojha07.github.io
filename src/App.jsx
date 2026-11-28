@@ -1947,7 +1947,7 @@ export default function App({ page = "home" }) {
                 <img className="hero-avatar" src={PHOTOS.portrait} alt="Portrait of Yash Raj Ojha" width="116" height="116" decoding="async" style={{ objectPosition: "58% 42%" }} />
                 <div>
                   <h1 className="hero-name">Yash Raj Ojha</h1>
-                  <span className="kicker">FPGA/RTL Engineer · OrVis Semi · New Delhi</span>
+                  <span className="kicker">RTL / FPGA / ASIC Design Engineer · OrVis Semi · New Delhi</span>
                 </div>
               </div>
               <p className="hero-state">I build<br />silicon.</p>
@@ -2002,7 +2002,7 @@ export default function App({ page = "home" }) {
               <div className="term-bar"><i className="r" /><i className="y" /><i className="g" /><span>yash@orvis: ~</span></div>
               <div className="term-body">
                 <span className="cmd">whoami</span>{"\n"}
-                <span className="out">Yash Raj Ojha - RTL/FPGA Engineer</span>{"\n\n"}
+                <span className="out">Yash Raj Ojha - RTL/FPGA/ASIC Design Engineer</span>{"\n\n"}
                 <span className="cmd">cat experience.txt</span>{"\n"}
                 <span className="out">OrVis Semi (CMOS imaging)</span> <span className="dim">| Oct 2025 – Present</span>{"\n\n"}
                 <span className="cmd">cat education.txt</span>{"\n"}
