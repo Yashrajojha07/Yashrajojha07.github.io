@@ -14,3 +14,7 @@ const app = (
 /* production HTML is prerendered, so hydrate it; the dev server root is empty */
 if (el.hasChildNodes()) hydrateRoot(el, app)
 else createRoot(el).render(app)
+
+/* enable the reveal-on-scroll hiding only once the bundle is running, so a failed or
+   slow bundle leaves all content visible (index.html no longer adds this class) */
+document.documentElement.classList.add('js')

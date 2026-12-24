@@ -564,9 +564,12 @@ function Reveal({ children, delay = 0, className = "", as: Tag = "div", ...rest 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    /* no IntersectionObserver (old browsers): show immediately rather than stay hidden */
+    if (typeof IntersectionObserver === "undefined") { setSeen(true); return; }
+    /* threshold 0, not a fraction: a tall block can never be 12% on-screen on a phone */
     const io = new IntersectionObserver(
       (es) => es.forEach((e) => { if (e.isIntersecting) { setSeen(true); io.unobserve(el); } }),
-      { threshold: 0.12 }
+      { threshold: 0, rootMargin: "0px 0px -10% 0px" }
     );
     io.observe(el);
     return () => io.disconnect();
@@ -765,8 +768,11 @@ function PodWave() {
    on the homepage still scrolls to the card. */
 function CaseStudy({ id, org, orgTone = "ind", domain, title, role, impact, summary, tags, children, standalone = false }) {
   const Title = standalone ? "h1" : "h3";
+  /* standalone pages are one very tall block - never gate them behind Reveal */
+  const Wrap = standalone ? "article" : Reveal;
+  const wrapProps = standalone ? { className: "pcard open", id } : { as: "article", className: "pcard", id };
   return (
-    <Reveal as="article" className={`pcard ${standalone ? "open" : ""}`} id={id}>
+    <Wrap {...wrapProps}>
       <div className="pc-head">
         <div className="pc-meta">
           <span className={`pc-org ${orgTone}`}>{org}</span>
@@ -788,7 +794,7 @@ function CaseStudy({ id, org, orgTone = "ind", domain, title, role, impact, summ
           <div className="pc-body-in">{children}</div>
         </div>
       )}
-    </Reveal>
+    </Wrap>
   );
 }
 
