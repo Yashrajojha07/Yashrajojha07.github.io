@@ -889,8 +889,8 @@ const Defs = () => (
    MISO (green), and BRAM traffic animates in the correct direction. -- */
 const SD_PHASES = [
   { key: "CTRL_INIT",  fsm: 0, cap: "arbiter grant → sd_init_fsm · CMD0→CMD8→ACMD41→CMD58 @ 200 kHz", buf: null },
-  { key: "CTRL_READ",  fsm: 1, cap: "arbiter grant → sd_read_fsm · CMD17 → 0xFE token → 512 B into BRAM @ 12.5 MHz", buf: "in" },
-  { key: "CTRL_WRITE", fsm: 2, cap: "arbiter grant → sd_write_fsm · payload out of BRAM → CMD24 → busy poll @ 12.5 MHz", buf: "out" },
+  { key: "CTRL_READ",  fsm: 1, cap: "arbiter grant → sd_read_fsm · CMD17 / CMD18 → 0xFE token → 512 B blocks into BRAM @ 12.5 MHz", buf: "in" },
+  { key: "CTRL_WRITE", fsm: 2, cap: "arbiter grant → sd_write_fsm · payload out of BRAM → CMD24 / CMD25 → busy poll @ 12.5 MHz", buf: "out" },
 ];
 const FSM_GEOM = [
   { bx: 55,  cx: 135, gx1: 290, gy: 132 }, // init
@@ -931,7 +931,7 @@ function SdArchDiagram() {
           </g>
         ))}
         {/* FSM boxes, granted one glows */}
-        {[["sd_init_fsm", "CMD0→CMD8→ACMD41→CMD58"], ["sd_read_fsm", "CMD17 · 0xFE token · 512 B"], ["sd_write_fsm", "CMD24 · stuff byte · busy poll"]].map((t, i) => (
+        {[["sd_init_fsm", "CMD0→CMD8→ACMD41→CMD58"], ["sd_read_fsm", "CMD17/18 · 0xFE token · 512 B"], ["sd_write_fsm", "CMD24/25 · stuff byte · busy poll"]].map((t, i) => (
           <g key={t[0]} style={anim && i === P.fsm ? { filter: onGlow } : undefined} opacity={anim && i !== P.fsm ? 0.45 : 1}>
             <rect x={FSM_GEOM[i].bx} y={164} width={160} height={42} rx="7" style={{ fill: "var(--dg-box)", stroke: fsmStroke(i) }} strokeWidth={anim && i === P.fsm ? 1.4 : 1} />
             <text x={FSM_GEOM[i].bx + 80} y={182} textAnchor="middle" style={{ ...BoxT, fill: fsmText(i) }} fontSize="10.5" fontWeight="700">{t[0]}</text>
@@ -1567,7 +1567,7 @@ function CsSdController({ standalone = false }) {
             title="Bare-Metal SDXC Controller in Pure Verilog"
             role="Sole RTL designer: 9-module architecture, three protocol FSMs, shared SPI engine, buffer subsystem, UART observation path, and the complete hardware debug cycle."
             impact="512-byte write → readback verified byte-for-byte on hardware · 6 bugs root-caused · no CPU anywhere in the system"
-            summary="A microSD card is a timing-sensitive, protocol-driven peripheral. This design initializes it, reads and writes 512-byte blocks, and proves data integrity on hardware - with no processor anywhere in the system."
+            summary="A microSD card is a timing-sensitive, protocol-driven peripheral. This design initializes it, reads and writes 512-byte blocks (single and multi-block), and proves data integrity on hardware - with no processor anywhere in the system."
             tags={["Verilog", "SPI Mode 0", "SDXC / exFAT", "FSM Design", "BRAM", "Xilinx ILA"]}
           >
           <div className="cs-wrap">
@@ -1619,6 +1619,7 @@ function CsSdController({ standalone = false }) {
                   <li><b>Boot-sector signature</b> <span className="mono">55 AA</span> read correctly via CMD17 - framing, token, and 512-byte receive proven in one shot.</li>
                   <li><b>exFAT navigated from raw blocks:</b> MBR → boot sector → root directory → allocation bitmap, locating a free region at <span className="mono">block 67072</span>.</li>
                   <li><b>Write → readback integrity:</b> known payload written to block 67072; pre-write and post-readback UART dumps matched byte-for-byte.</li>
+                  <li><b>Multi-block transfers:</b> <span className="mono">CMD18</span> reads with <span className="mono">CMD12</span> stop, and <span className="mono">CMD25</span> writes, alongside single-block <span className="mono">CMD17</span> / <span className="mono">CMD24</span>.</li>
                   <li><b>Every phase observable:</b> 16 LEDs carry init status, CCS, completion latches, and the live 3-bit write-error code.</li>
                 </ul>
               </div>
