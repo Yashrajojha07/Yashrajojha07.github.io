@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
 import { SceneCanvas, drawSensor, drawCamera, drawBlock } from "./sensor-anim.jsx";
 import { drawDie, drawTiming, drawMesh, drawClassify } from "./chip-anim.jsx";
+import CampusBackdrop from "./campus-backdrop.jsx";
 
 /* useLayoutEffect warns during SSR; fall back to useEffect on the server */
 const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
@@ -33,7 +34,7 @@ export const STYLES = `
   --dg-violet:#C58AF9; --dg-violet-stroke:rgba(197,138,249,.45); --dg-violet-dash:rgba(197,138,249,.4);
   --disp:'Google Sans','Roboto Flex','Roboto',sans-serif; --body:'Roboto','Roboto Flex',sans-serif; --mono:'Google Sans Code','Roboto Mono',monospace;
   background:var(--bg); color:var(--t1); font-family:var(--body);
-  line-height:1.6; -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  line-height:1.6; -webkit-font-smoothing:antialiased; overflow-x:hidden; overflow-x:clip;
   position:relative; min-height:100vh;
 }
 .yro a{color:inherit;text-decoration:none}
@@ -193,6 +194,25 @@ export const STYLES = `
 .xp-more[open] .xp-list::after{content:'';position:absolute;left:0;right:0;top:0;height:2px;background:var(--cyan);box-shadow:0 0 16px 2px var(--cyan);opacity:0;pointer-events:none;animation:xpLine .9s cubic-bezier(.45,.05,.25,1)}
 @keyframes xpRead{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 calc(100% - 100vh) 0)}}
 @keyframes xpLine{0%{transform:none;opacity:1}70%{opacity:1}100%{transform:translateY(100vh);opacity:0}}
+/* college card: the campus stays put behind the projects while they scroll over it.
+   clip, not hidden: a hidden overflow would stop position:sticky */
+.has-backdrop{overflow:clip}
+.has-backdrop .xp-more>summary{scroll-margin-top:6rem}
+.has-backdrop .xp-list{padding:0;background:#080A0F}
+.campus-bg{display:none;position:sticky;top:0;height:100vh;margin-bottom:-100vh;overflow:hidden}
+.campus-bg canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity .6s}
+.campus-bg.on canvas{opacity:1}
+.campus-stage{display:none;position:relative;height:66vh;min-height:340px;padding:1.3rem 1.6rem;flex-direction:column;gap:.3rem;font-family:var(--mono);font-size:.7rem;letter-spacing:.04em;color:#BDC1C6;text-shadow:0 0 8px #080A0F}
+.js .campus-bg{display:block}
+.js .campus-stage{display:flex}
+.js .campus-bg.off,.js .campus-stage.off{display:none}
+.campus-stage b{display:block;font-family:var(--disp);font-size:1.05rem;letter-spacing:0;color:#F1F3F4}
+.campus-stage a{color:#9AA0A6;font-size:.62rem;width:fit-content}
+.xp-over{position:relative;padding:1.6rem}
+.js .campus-stage:not(.off)+.xp-over{padding-bottom:22vh}
+.js .campus-stage:not(.off)+.xp-over .pcard + .pcard{margin-top:20vh}
+.has-backdrop .xp-over .pcard{background:rgba(20,21,23,.94)}
+.yro.light .has-backdrop .xp-over .pcard{background:var(--surface)}
 /* animated scenes keep a dark panel in both themes: the light in them is the subject */
 .scene{display:block;width:100%;background:#0B0C0E;border:1px solid var(--line);border-radius:12px}
 .xp-head{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:2.2rem;align-items:center}
@@ -539,7 +559,8 @@ export const STYLES = `
   .statbar{grid-template-columns:repeat(2,1fr)}
   .cs-head,.cs-body,.pc-head{padding-left:1.3rem;padding-right:1.3rem}
   .xp-more>summary{margin-left:1.3rem}
-  .xp-list{padding:.8rem}
+  .xp-list,.xp-over{padding:.8rem}
+  .campus-stage{height:58vh;padding:1rem}
   .xp-head{grid-template-columns:minmax(0,1fr);gap:1.3rem}
   .xp-head .scene{order:-1}
   .scene.sensor{height:210px}
@@ -567,7 +588,7 @@ export const STYLES = `
 
 /* ---------- print ---------- */
 @media print{
-  .bg-lattice,.hero-canvas,.nav,.overlay,.burger,.theme-btn,.skip,.rmodal-backdrop,.hero-fade,.die-scene,.rq-trigger,.rdrawer-backdrop,.rdrawer,.scene{display:none!important}
+  .bg-lattice,.hero-canvas,.nav,.overlay,.burger,.theme-btn,.skip,.rmodal-backdrop,.hero-fade,.die-scene,.rq-trigger,.rdrawer-backdrop,.rdrawer,.scene,.campus-bg,.campus-stage{display:none!important}
   .yro{background:#fff!important;color:#111!important}
   .yro,.yro *{box-shadow:none!important;text-shadow:none!important;animation:none!important;transition:none!important}
   .section{padding:1.2rem 0;max-width:100%}
@@ -1870,11 +1891,25 @@ const COLLEGE = {
   tags: ["RTL-to-GDSII", "Cadence", "Network-on-Chip", "Python", "Machine Learning"],
   visual: drawDie,
   projects: [CsAsicFlow, CsNocSimulator, CsDermaAi],
+  Backdrop: CampusBackdrop,
 };
 
-function ExperienceCard({ id, company, field, role, dates, impact, summary, tags, visual, projects }) {
+function ExperienceCard({ id, company, field, role, dates, impact, summary, tags, visual, projects, Backdrop }) {
+  const [open, setOpen] = useState(false);
+  const clicked = useRef(false);
+  /* with a backdrop, a click also brings its opening view up under the header */
+  const onToggle = (e) => {
+    const box = e.currentTarget;
+    setOpen(box.open);
+    if (Backdrop && box.open && clicked.current) {
+      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      box.firstElementChild.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+    }
+    clicked.current = false;
+  };
+  const list = projects.map((P, i) => <P key={i} />);
   return (
-    <Reveal as="article" className="pcard" id={id}>
+    <Reveal as="article" className={`pcard${Backdrop ? " has-backdrop" : ""}`} id={id}>
       <div className={`pc-head${visual ? " xp-head" : ""}`}>
         <div>
           <div className="pc-meta">
@@ -1890,13 +1925,13 @@ function ExperienceCard({ id, company, field, role, dates, impact, summary, tags
         {visual && <SceneCanvas draw={visual} className="sensor" />}
       </div>
       {projects.length > 0 && (
-        <details className="xp-more">
-          <summary className="btn">
+        <details className="xp-more" onToggle={onToggle}>
+          <summary className="btn" onClick={() => { clicked.current = true; }}>
             <span className="xp-show">See projects ({projects.length})</span>
             <span className="xp-hide">Hide projects</span>
             <span className="pc-chev" aria-hidden="true">▸</span>
           </summary>
-          <div className="xp-list">{projects.map((P, i) => <P key={i} />)}</div>
+          <div className="xp-list">{Backdrop ? <><Backdrop open={open} /><div className="xp-over">{list}</div></> : list}</div>
         </details>
       )}
     </Reveal>
