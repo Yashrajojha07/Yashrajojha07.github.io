@@ -44,7 +44,7 @@
 
     <style>html{background:#131314;color-scheme:dark}</style>
     <script>try{var t=localStorage.getItem('yro-theme');if(!t)t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';var d=document.documentElement;if(t==='light'){d.style.background='#FFFFFF';d.style.colorScheme='light'}else{d.style.colorScheme='dark'}}catch(e){}</script>
-    <script type="module" crossorigin src="/assets/index-DZXNdUYk.js"></script>
+    <script type="module" crossorigin src="/assets/index-IyaW0bVt.js"></script>
   <style id="yro-styles">
 @import url('https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;500;700&family=Roboto+Flex:opsz,wght@8..144,400..700&family=Roboto:wght@400;500;700&display=swap');
 
@@ -212,6 +212,16 @@
 .pcard::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(var(--cyan),var(--violet));z-index:1}
 .pcard:hover{border-color:rgba(138,180,248,.3)}
 .pcard + .pcard{margin-top:1.5rem}
+.pcard{scroll-margin-top:6.5rem}
+
+/* employer card: projects sit in a native <details>, closed by default */
+.xp-more>summary{list-style:none;width:fit-content;margin:0 2.2rem 2rem;user-select:none}
+.xp-more>summary::-webkit-details-marker{display:none}
+.xp-more .xp-hide,.xp-more[open] .xp-show{display:none}
+.xp-more[open] .xp-hide{display:inline}
+.xp-more>summary .pc-chev{transform:rotate(90deg)}
+.xp-more[open]>summary .pc-chev{transform:rotate(-90deg)}
+.xp-list{border-top:1px solid var(--line);padding:1.6rem}
 .pc-head{padding:1.9rem 2.2rem}
 .pc-meta{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
 .pc-org{font-family:var(--mono);font-size:.62rem;letter-spacing:.13em;text-transform:uppercase;border:1px solid;border-radius:999px;padding:.24rem .75rem;white-space:nowrap}
@@ -552,6 +562,8 @@
   .theme-btn{width:44px;height:44px}
   .statbar{grid-template-columns:repeat(2,1fr)}
   .cs-head,.cs-body,.pc-head{padding-left:1.3rem;padding-right:1.3rem}
+  .xp-more>summary{margin-left:1.3rem}
+  .xp-list{padding:.8rem}
 }
 @media(max-width:480px){
   .section{padding:4.2rem 1.15rem}
@@ -591,10 +603,10 @@
 <script>window.__PAGE__="noc-simulator"</script>
 </head>
   <body>
-    <div id="root"><div class="yro"><a class="skip" href="#main">Skip to content</a><nav class="nav scrolled"><div class="nav-in"><a href="/" class="mono-logo">Yrj<span class="dot">Ojha</span></a><div class="nav-right"><ul class="nav-links"><li><a href="/">Back to portfolio</a></li><li><a class="nav-cta" href="/resume/Yash_Raj_IIIT_Delhi.pdf"><span aria-hidden="true">↓</span>Résumé</a></li></ul><button class="theme-btn" aria-label="Switch to light theme"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.4"></circle><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M4.9 19.1l1.7-1.7M17.4 6.6l1.7-1.7"></path></svg></button></div></div></nav><div class="wrap" id="top"><main id="main" tabindex="-1" style="outline:none;padding-top:6.5rem"><section class="section" style="padding-top:0"><p style="margin:0 0 1.2rem"><a class="plink" href="/">← Back to portfolio</a></p><article class="pcard open" id="noc-simulator"><div class="pc-head"><div class="pc-meta"><span class="pc-org res">IIIT Delhi · <a class="plink" href="https://iiitd.ac.in/sdeb" target="_blank" rel="noopener noreferrer">Prof. Sujay Deb</a></span><span class="pc-domain">Architecture Exploration · NoC</span></div><h1 class="pc-title">3×3 Cycle-Accurate NoC Router Simulator</h1><p class="pc-role">Built the simulator end to end in Python - input buffers, switch allocation, crossbar, and XY/YX routing modeled at flit-level cycle accuracy.</p><p class="pc-impact">Dual-mode analysis: nominal (PVA) and Gaussian process variation (PVS · σ = 10% · ±3σ)</p><p class="pc-sum">A 9-router mesh modeled cycle by cycle - the architecture-exploration companion to the RTL build.</p><div class="tags pc-tags"><span class="tag">Python</span><span class="tag">XY/YX Routing</span><span class="tag">HF/BF/TF Flits</span><span class="tag">Process Variation</span></div></div><div class="pc-body" id="noc-simulator-body"><div class="pc-body-in"><div class="cs-wrap"><div class="cs-head"><span class="cs-id">Jul 2024 – Dec 2024 · Python</span></div><div class="cs-body"><div class="cs-sec" style="margin-bottom:1.2rem"><p>9-router mesh modeling input buffers, switch allocation, and crossbar; XY/YX routing with HF/BF/TF flit-level packets. Dual modes - nominal (<b>PVA</b>) and Gaussian process variation (<b>PVS</b>, σ = 10%, ±3σ) - the architecture-exploration companion to the RTL build.</p></div><div class="miniterm">&gt; run --mode PVS --sigma 0.10
+    <div id="root"><div class="yro"><a class="skip" href="#main">Skip to content</a><nav class="nav scrolled"><div class="nav-in"><a href="/" class="mono-logo">Yrj<span class="dot">Ojha</span></a><div class="nav-right"><ul class="nav-links"><li><a href="/#noc-simulator">Back to portfolio</a></li><li><a class="nav-cta" href="/resume/Yash_Raj_IIIT_Delhi.pdf"><span aria-hidden="true">↓</span>Résumé</a></li></ul><button class="theme-btn" aria-label="Switch to light theme"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.4"></circle><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M4.9 19.1l1.7-1.7M17.4 6.6l1.7-1.7"></path></svg></button></div></div></nav><div class="wrap" id="top"><main id="main" tabindex="-1" style="outline:none;padding-top:6.5rem"><section class="section" style="padding-top:0"><p style="margin:0 0 1.2rem"><a class="plink" href="/#noc-simulator">← Back to portfolio</a></p><article class="pcard open" id="noc-simulator"><div class="pc-head"><div class="pc-meta"><span class="pc-org res">IIIT Delhi · <a class="plink" href="https://iiitd.ac.in/sdeb" target="_blank" rel="noopener noreferrer">Prof. Sujay Deb</a></span><span class="pc-domain">Architecture Exploration · NoC</span></div><h1 class="pc-title">3×3 Cycle-Accurate NoC Router Simulator</h1><p class="pc-role">Built the simulator end to end in Python - input buffers, switch allocation, crossbar, and XY/YX routing modeled at flit-level cycle accuracy.</p><p class="pc-impact">Dual-mode analysis: nominal (PVA) and Gaussian process variation (PVS · σ = 10% · ±3σ)</p><p class="pc-sum">A 9-router mesh modeled cycle by cycle - the architecture-exploration companion to the RTL build.</p><div class="tags pc-tags"><span class="tag">Python</span><span class="tag">XY/YX Routing</span><span class="tag">HF/BF/TF Flits</span><span class="tag">Process Variation</span></div></div><div class="pc-body" id="noc-simulator-body"><div class="pc-body-in"><div class="cs-wrap"><div class="cs-head"><span class="cs-id">Jul 2024 – Dec 2024 · Python</span></div><div class="cs-body"><div class="cs-sec" style="margin-bottom:1.2rem"><p>9-router mesh modeling input buffers, switch allocation, and crossbar; XY/YX routing with HF/BF/TF flit-level packets. Dual modes - nominal (<b>PVA</b>) and Gaussian process variation (<b>PVS</b>, σ = 10%, ±3σ) - the architecture-exploration companion to the RTL build.</p></div><div class="miniterm">&gt; run --mode PVS --sigma 0.10
 [cyc 0042] <span class="k">R(1,1)</span> SA grant → <span class="v">XBAR</span>
 [cyc 0043] flit HF routed E→N  lat=<span class="v">7</span>
 [cyc 0051] pkt#12 delivered     lat=<span class="v">14</span>
-&gt; latency report ......... <span class="k">OK</span></div></div></div></div></div></article><p style="margin-top:1.6rem"><a class="plink" href="/">← Back to portfolio</a> · <a class="plink" href="/resume/Yash_Raj_IIIT_Delhi.pdf">Résumé (PDF)</a></p></section></main><footer class="footer"><div class="footer-in"><div>© 2026 Yash Raj Ojha</div><div class="mid"><a href="/">Portfolio</a><a href="/#contact">Contact</a></div><div>Built with precision. Verified on hardware.</div></div></footer></div></div></div>
+&gt; latency report ......... <span class="k">OK</span></div></div></div></div></div></article><p style="margin-top:1.6rem"><a class="plink" href="/#noc-simulator">← Back to portfolio</a> · <a class="plink" href="/resume/Yash_Raj_IIIT_Delhi.pdf">Résumé (PDF)</a></p></section></main><footer class="footer"><div class="footer-in"><div>© 2026 Yash Raj Ojha</div><div class="mid"><a href="/">Portfolio</a><a href="/#contact">Contact</a></div><div>Built with precision. Verified on hardware.</div></div></footer></div></div></div>
   </body>
 </html>
