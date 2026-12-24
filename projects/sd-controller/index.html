@@ -44,7 +44,7 @@
 
     <style>html{background:#131314;color-scheme:dark}</style>
     <script>try{var t=localStorage.getItem('yro-theme');if(!t)t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';var d=document.documentElement;if(t==='light'){d.style.background='#FFFFFF';d.style.colorScheme='light'}else{d.style.colorScheme='dark'}}catch(e){}</script>
-    <script type="module" crossorigin src="/assets/index-CbjPUaTq.js"></script>
+    <script type="module" crossorigin src="/assets/index-D8imfP-0.js"></script>
   <style id="yro-styles">
 @import url('https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;500;700&family=Roboto+Flex:opsz,wght@8..144,400..700&family=Roboto:wght@400;500;700&display=swap');
 
@@ -67,7 +67,7 @@
   --dg-violet:#C58AF9; --dg-violet-stroke:rgba(197,138,249,.45); --dg-violet-dash:rgba(197,138,249,.4);
   --disp:'Google Sans','Roboto Flex','Roboto',sans-serif; --body:'Roboto','Roboto Flex',sans-serif; --mono:'Google Sans Code','Roboto Mono',monospace;
   background:var(--bg); color:var(--t1); font-family:var(--body);
-  line-height:1.6; -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  line-height:1.6; -webkit-font-smoothing:antialiased; overflow-x:hidden; overflow-x:clip;
   position:relative; min-height:100vh;
 }
 .yro a{color:inherit;text-decoration:none}
@@ -227,6 +227,31 @@
 .xp-more[open] .xp-list::after{content:'';position:absolute;left:0;right:0;top:0;height:2px;background:var(--cyan);box-shadow:0 0 16px 2px var(--cyan);opacity:0;pointer-events:none;animation:xpLine .9s cubic-bezier(.45,.05,.25,1)}
 @keyframes xpRead{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 calc(100% - 100vh) 0)}}
 @keyframes xpLine{0%{transform:none;opacity:1}70%{opacity:1}100%{transform:translateY(100vh);opacity:0}}
+/* college card: the campus stays put behind the projects while they scroll over it.
+   clip, not hidden: a hidden overflow would stop position:sticky */
+.has-backdrop{overflow:clip}
+.has-backdrop .xp-more>summary{scroll-margin-top:6rem}
+.has-backdrop .xp-list{padding:0;background:#080A0F}
+.campus-bg{display:none;position:sticky;top:0;height:100vh;margin-bottom:-100vh;overflow:hidden}
+.campus-bg canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity .6s}
+.campus-bg.on canvas{opacity:1}
+.campus-stage{display:none;position:relative;height:66vh;min-height:340px;padding:1.3rem 1.6rem;flex-direction:column;gap:.3rem;font-family:var(--mono);font-size:.7rem;letter-spacing:.04em;color:#BDC1C6;text-shadow:0 0 8px #080A0F}
+.js .campus-bg{display:block}
+.js .campus-stage{display:flex}
+.js .campus-bg.off,.js .campus-stage.off{display:none}
+.campus-stage b{display:block;font-family:var(--disp);font-size:1.05rem;letter-spacing:0;color:#F1F3F4}
+.campus-stage a{color:#9AA0A6;font-size:.62rem;width:fit-content}
+.xp-over{position:relative;padding:1.6rem}
+/* open space between projects, and glass cards, so the campus is always in view;
+   dark tokens in both themes because the cards sit on the night scene */
+.js .campus-stage:not(.off)+.xp-over{padding-bottom:56vh}
+.js .campus-stage:not(.off)+.xp-over .pcard + .pcard{margin-top:62vh}
+.has-backdrop .xp-over{--surface:#1E1F20;--line:rgba(138,180,248,.26);--cyan:#8AB4F8;--violet:#C58AF9;--phos:#C58AF9;--t1:#F1F3F4;--t2:#C9CDD3;--onfill:#202124;color:var(--t1)}
+.has-backdrop .xp-over .pcard,.yro.light .has-backdrop .xp-over .pcard{background:rgba(9,11,17,.66);box-shadow:none}
+@media(min-width:1000px){
+  .js .campus-stage:not(.off)+.xp-over .pcard{width:70%}
+  .js .campus-stage:not(.off)+.xp-over .pcard:nth-child(even){margin-left:auto}
+}
 /* animated scenes keep a dark panel in both themes: the light in them is the subject */
 .scene{display:block;width:100%;background:#0B0C0E;border:1px solid var(--line);border-radius:12px}
 .xp-head{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:2.2rem;align-items:center}
@@ -573,7 +598,9 @@
   .statbar{grid-template-columns:repeat(2,1fr)}
   .cs-head,.cs-body,.pc-head{padding-left:1.3rem;padding-right:1.3rem}
   .xp-more>summary{margin-left:1.3rem}
-  .xp-list{padding:.8rem}
+  .xp-list,.xp-over{padding:.8rem}
+  .campus-stage{height:58vh;padding:1rem}
+  .js .campus-stage:not(.off)+.xp-over .pcard + .pcard{margin-top:52vh}
   .xp-head{grid-template-columns:minmax(0,1fr);gap:1.3rem}
   .xp-head .scene{order:-1}
   .scene.sensor{height:210px}
@@ -601,7 +628,10 @@
 
 /* ---------- print ---------- */
 @media print{
-  .bg-lattice,.hero-canvas,.nav,.overlay,.burger,.theme-btn,.skip,.rmodal-backdrop,.hero-fade,.die-scene,.rq-trigger,.rdrawer-backdrop,.rdrawer,.scene{display:none!important}
+  .bg-lattice,.hero-canvas,.nav,.overlay,.burger,.theme-btn,.skip,.rmodal-backdrop,.hero-fade,.die-scene,.rq-trigger,.rdrawer-backdrop,.rdrawer,.scene,.campus-bg,.campus-stage{display:none!important}
+  .has-backdrop .xp-list{background:none}
+  .has-backdrop .xp-over{--t1:#111;--t2:#333;--cyan:#1A56B0;--violet:#6A1FAF;--phos:#6A1FAF;--line:#ccc;padding:0!important}
+  .has-backdrop .xp-over .pcard{width:auto!important;margin:1rem 0 0!important}
   .yro{background:#fff!important;color:#111!important}
   .yro,.yro *{box-shadow:none!important;text-shadow:none!important;animation:none!important;transition:none!important}
   .section{padding:1.2rem 0;max-width:100%}
