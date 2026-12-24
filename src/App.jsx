@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
+import { SceneCanvas, drawSensor, drawCamera, drawBlock } from "./sensor-anim.jsx";
 
 /* useLayoutEffect warns during SSR; fall back to useEffect on the server */
 const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
@@ -185,7 +186,17 @@ export const STYLES = `
 .xp-more[open] .xp-hide{display:inline}
 .xp-more>summary .pc-chev{transform:rotate(90deg)}
 .xp-more[open]>summary .pc-chev{transform:rotate(-90deg)}
-.xp-list{border-top:1px solid var(--line);padding:1.6rem}
+.xp-list{position:relative;border-top:1px solid var(--line);padding:1.6rem}
+/* opening the projects reads them out like sensor rows: one line sweeps down */
+.xp-more[open] .xp-list{animation:xpRead .9s cubic-bezier(.45,.05,.25,1)}
+.xp-more[open] .xp-list::after{content:'';position:absolute;left:0;right:0;top:0;height:2px;background:var(--cyan);box-shadow:0 0 16px 2px var(--cyan);opacity:0;pointer-events:none;animation:xpLine .9s cubic-bezier(.45,.05,.25,1)}
+@keyframes xpRead{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 calc(100% - 100vh) 0)}}
+@keyframes xpLine{0%{transform:none;opacity:1}70%{opacity:1}100%{transform:translateY(100vh);opacity:0}}
+/* animated scenes keep a dark panel in both themes: the light in them is the subject */
+.scene{display:block;width:100%;background:#0B0C0E;border:1px solid var(--line);border-radius:12px}
+.xp-head{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:2.2rem;align-items:center}
+.scene.sensor{height:250px}
+.scene.strip{height:160px;margin-top:1.2rem}
 .pc-head{padding:1.9rem 2.2rem}
 .pc-meta{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
 .pc-org{font-family:var(--mono);font-size:.62rem;letter-spacing:.13em;text-transform:uppercase;border:1px solid;border-radius:999px;padding:.24rem .75rem;white-space:nowrap}
@@ -528,6 +539,9 @@ export const STYLES = `
   .cs-head,.cs-body,.pc-head{padding-left:1.3rem;padding-right:1.3rem}
   .xp-more>summary{margin-left:1.3rem}
   .xp-list{padding:.8rem}
+  .xp-head{grid-template-columns:minmax(0,1fr);gap:1.3rem}
+  .xp-head .scene{order:-1}
+  .scene.sensor{height:210px}
 }
 @media(max-width:480px){
   .section{padding:4.2rem 1.15rem}
@@ -546,12 +560,13 @@ export const STYLES = `
   .wave i{animation:none;transform:scaleY(.7)}
   .side-card:hover .apt{transform:none}
   .rq-trigger{animation:none}
+  .xp-more[open] .xp-list,.xp-more[open] .xp-list::after{animation:none}
   .rdrawer,.rdrawer-backdrop{transition:none}
 }
 
 /* ---------- print ---------- */
 @media print{
-  .bg-lattice,.hero-canvas,.nav,.overlay,.burger,.theme-btn,.skip,.rmodal-backdrop,.hero-fade,.die-scene,.rq-trigger,.rdrawer-backdrop,.rdrawer{display:none!important}
+  .bg-lattice,.hero-canvas,.nav,.overlay,.burger,.theme-btn,.skip,.rmodal-backdrop,.hero-fade,.die-scene,.rq-trigger,.rdrawer-backdrop,.rdrawer,.scene{display:none!important}
   .yro{background:#fff!important;color:#111!important}
   .yro,.yro *{box-shadow:none!important;text-shadow:none!important;animation:none!important;transition:none!important}
   .section{padding:1.2rem 0;max-width:100%}
@@ -778,7 +793,7 @@ function PodWave() {
    link to the case study's own page (/projects/<id>/); the full body is rendered
    only on that page (standalone), where the title is the page h1. The #id anchor
    on the homepage still scrolls to the card. */
-function CaseStudy({ id, org, orgTone = "ind", domain, title, role, impact, summary, tags, children, standalone = false }) {
+function CaseStudy({ id, org, orgTone = "ind", domain, title, role, impact, summary, tags, visual, children, standalone = false }) {
   const Title = standalone ? "h1" : "h3";
   /* standalone pages are one very tall block - never gate them behind Reveal */
   const Wrap = standalone ? "article" : Reveal;
@@ -794,6 +809,7 @@ function CaseStudy({ id, org, orgTone = "ind", domain, title, role, impact, summ
         <p className="pc-role">{role}</p>
         <p className="pc-impact">{impact}</p>
         <p className="pc-sum">{summary}</p>
+        {visual && <SceneCanvas draw={visual} className="strip" />}
         <div className="tags pc-tags">{tags.map((t) => <span className="tag" key={t}>{t}</span>)}</div>
         {!standalone && (
           <a className="btn pc-btn" href={`/projects/${id}/`}>
@@ -1493,6 +1509,7 @@ function CsCameraPipeline({ standalone = false }) {
   return (
           <CaseStudy standalone={standalone}
             id="camera-pipeline"
+            visual={drawCamera}
             org="OrVis Semi · Industry"
             orgTone="ind"
             domain="Image Processing · CDC · Real-Time Streaming"
@@ -1573,6 +1590,7 @@ function CsSdController({ standalone = false }) {
   return (
           <CaseStudy standalone={standalone}
             id="sd-controller"
+            visual={drawBlock}
             org="OrVis Semi · Industry"
             orgTone="ind"
             domain="Protocol · Storage · FSM Design"
@@ -1831,23 +1849,27 @@ const EXPERIENCE = [
     impact: "2 FPGA systems validated on hardware · 11 bugs debugged on the bench",
     summary: "Sole RTL designer on a real-time imaging pipeline that streams live sensor video over USB 3.0, and a bare-metal SDXC controller with no processor in the system.",
     tags: ["Verilog", "FPGA", "CDC", "Image Processing", "SPI", "Xilinx ILA"],
+    visual: drawSensor,
     projects: [CsCameraPipeline, CsSdController],
   },
 ];
 
-function ExperienceCard({ id, company, field, role, dates, impact, summary, tags, projects }) {
+function ExperienceCard({ id, company, field, role, dates, impact, summary, tags, visual, projects }) {
   return (
     <Reveal as="article" className="pcard" id={id}>
-      <div className="pc-head">
-        <div className="pc-meta">
-          <span className="pc-org ind">{dates}</span>
-          <span className="pc-domain">{field}</span>
+      <div className={`pc-head${visual ? " xp-head" : ""}`}>
+        <div>
+          <div className="pc-meta">
+            <span className="pc-org ind">{dates}</span>
+            <span className="pc-domain">{field}</span>
+          </div>
+          <h3 className="pc-title">{company}</h3>
+          <p className="pc-role">{role}</p>
+          <p className="pc-impact">{impact}</p>
+          <p className="pc-sum">{summary}</p>
+          <div className="tags pc-tags">{tags.map((t) => <span className="tag" key={t}>{t}</span>)}</div>
         </div>
-        <h3 className="pc-title">{company}</h3>
-        <p className="pc-role">{role}</p>
-        <p className="pc-impact">{impact}</p>
-        <p className="pc-sum">{summary}</p>
-        <div className="tags pc-tags">{tags.map((t) => <span className="tag" key={t}>{t}</span>)}</div>
+        {visual && <SceneCanvas draw={visual} className="sensor" />}
       </div>
       {projects.length > 0 && (
         <details className="xp-more">
