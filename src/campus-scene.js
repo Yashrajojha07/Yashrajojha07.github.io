@@ -171,7 +171,8 @@ function signs(small) {
   });
 }
 
-/* ---------- the scene ---------- */
+/* ---------- the scene ----------
+   cover (0..1): how much a project card hides the campus; building names fade so they never sit behind text */
 export function createCampus(canvas) {
   const small = canvas.clientWidth < 700;
   const renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
@@ -194,7 +195,7 @@ export function createCampus(canvas) {
   return {
     resize(w, h) { renderer.setSize(w, h, false); composer.setSize(w, h); camera.aspect = w / h; camera.fov = w < h ? 50 : 36; camera.updateProjectionMatrix(); },
     pointer(x, y) { mx += (x - mx) * 0.06; my += (y - my) * 0.06; },
-    draw(t, p = 0) {
+    draw(t, p = 0, cover = 0) {
       const k = cl((t - PULSE) / 5.2);
       u.uT.value = t; u.uR.value = t < PULSE ? 0 : 900 * k * (0.55 + 0.45 * k);
       /* root: lights, dims for the hush, flares with the pulse, then breathes */
@@ -205,7 +206,7 @@ export function createCampus(canvas) {
       const r = lerp(150, tall ? 470 : 455 * fit, back) * (1 - 0.12 * P), y = lerp(46, tall ? 300 : 165 * fit, back) * (1 + 0.5 * P) - my * 12;
       look.set(lerp(0, 15, back), lerp(10, tall ? 0 : -14, back), lerp(0, tall ? 10 : -128, back));
       camera.position.set(look.x + Math.cos(a) * r, y, look.z + Math.sin(a) * r); camera.lookAt(look);
-      labels.forEach((s) => { s.material.opacity = 0.85 * cl((u.uR.value - s.userData.d - 150) / 120); const k = s.position.distanceTo(camera.position) * (tall ? 0.25 : 0.17); s.scale.set(k, k / 8, 1); });
+      labels.forEach((s) => { s.material.opacity = 0.85 * (1 - cover) * cl((u.uR.value - s.userData.d - 150) / 120); const k = s.position.distanceTo(camera.position) * (tall ? 0.25 : 0.17); s.scale.set(k, k / 8, 1); });
       composer.render();
     },
     dispose() {

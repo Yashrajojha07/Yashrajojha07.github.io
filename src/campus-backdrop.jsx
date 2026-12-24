@@ -9,22 +9,28 @@ export default function CampusBackdrop({ open }) {
     if (!open) return;
     const cv = ref.current, bg = cv.parentElement, list = bg.parentElement;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let scene, dead = false, raf = 0, last = 0, t = 0, inView = false, px = 0, py = 0, p = 0;
+    let scene, dead = false, raf = 0, last = 0, t = 0, inView = false, px = 0, py = 0, p = 0, cover = 0;
 
     const progress = () => {
       const r = list.getBoundingClientRect();
       return Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - window.innerHeight)));
     };
+    /* 1 while a project card lies over the band of the screen where the names are */
+    const covered = () => {
+      const a = window.innerHeight * 0.2, b = window.innerHeight * 0.6;
+      return [...list.querySelectorAll(".pcard")].some((c) => { const r = c.getBoundingClientRect(); return r.top < b && r.bottom > a; }) ? 1 : 0;
+    };
     const tick = (now) => {
       const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
       p += (progress() - p) * (1 - Math.exp(-dt * 5)); // the camera follows the scroll, a little late
-      scene.pointer(px, py); scene.draw(t, p); raf = requestAnimationFrame(tick);
+      cover += (covered() - cover) * (1 - Math.exp(-dt * 7));
+      scene.pointer(px, py); scene.draw(t, p, cover); raf = requestAnimationFrame(tick);
     };
     const update = () => {
       cancelAnimationFrame(raf);
       if (scene && !still && inView && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(tick); }
     };
-    const size = () => { if (scene && cv.clientWidth) { scene.resize(cv.clientWidth, cv.clientHeight); scene.draw(still ? 9 : t, p); } };
+    const size = () => { if (scene && cv.clientWidth) { scene.resize(cv.clientWidth, cv.clientHeight); scene.draw(still ? 9 : t, p, still ? 1 : cover); } };
     const move = (e) => { if (e.pointerType === "mouse") { px = (e.clientX / window.innerWidth) * 2 - 1; py = (e.clientY / window.innerHeight) * 2 - 1; } };
 
     const ro = new ResizeObserver(size), io = new IntersectionObserver((es) => { inView = es[es.length - 1].isIntersecting; update(); }, { threshold: 0.15 });

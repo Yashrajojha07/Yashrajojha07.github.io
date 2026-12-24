@@ -209,10 +209,16 @@ export const STYLES = `
 .campus-stage b{display:block;font-family:var(--disp);font-size:1.05rem;letter-spacing:0;color:#F1F3F4}
 .campus-stage a{color:#9AA0A6;font-size:.62rem;width:fit-content}
 .xp-over{position:relative;padding:1.6rem}
-.js .campus-stage:not(.off)+.xp-over{padding-bottom:22vh}
-.js .campus-stage:not(.off)+.xp-over .pcard + .pcard{margin-top:20vh}
-.has-backdrop .xp-over .pcard{background:rgba(20,21,23,.94)}
-.yro.light .has-backdrop .xp-over .pcard{background:var(--surface)}
+/* open space between projects, and glass cards, so the campus is always in view;
+   dark tokens in both themes because the cards sit on the night scene */
+.js .campus-stage:not(.off)+.xp-over{padding-bottom:56vh}
+.js .campus-stage:not(.off)+.xp-over .pcard + .pcard{margin-top:62vh}
+.has-backdrop .xp-over{--surface:#1E1F20;--line:rgba(138,180,248,.26);--cyan:#8AB4F8;--violet:#C58AF9;--phos:#C58AF9;--t1:#F1F3F4;--t2:#C9CDD3;--onfill:#202124;color:var(--t1)}
+.has-backdrop .xp-over .pcard,.yro.light .has-backdrop .xp-over .pcard{background:rgba(9,11,17,.66);box-shadow:none}
+@media(min-width:1000px){
+  .js .campus-stage:not(.off)+.xp-over .pcard{width:70%}
+  .js .campus-stage:not(.off)+.xp-over .pcard:nth-child(even){margin-left:auto}
+}
 /* animated scenes keep a dark panel in both themes: the light in them is the subject */
 .scene{display:block;width:100%;background:#0B0C0E;border:1px solid var(--line);border-radius:12px}
 .xp-head{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:2.2rem;align-items:center}
@@ -561,6 +567,7 @@ export const STYLES = `
   .xp-more>summary{margin-left:1.3rem}
   .xp-list,.xp-over{padding:.8rem}
   .campus-stage{height:58vh;padding:1rem}
+  .js .campus-stage:not(.off)+.xp-over .pcard + .pcard{margin-top:52vh}
   .xp-head{grid-template-columns:minmax(0,1fr);gap:1.3rem}
   .xp-head .scene{order:-1}
   .scene.sensor{height:210px}
@@ -589,6 +596,9 @@ export const STYLES = `
 /* ---------- print ---------- */
 @media print{
   .bg-lattice,.hero-canvas,.nav,.overlay,.burger,.theme-btn,.skip,.rmodal-backdrop,.hero-fade,.die-scene,.rq-trigger,.rdrawer-backdrop,.rdrawer,.scene,.campus-bg,.campus-stage{display:none!important}
+  .has-backdrop .xp-list{background:none}
+  .has-backdrop .xp-over{--t1:#111;--t2:#333;--cyan:#1A56B0;--violet:#6A1FAF;--phos:#6A1FAF;--line:#ccc;padding:0!important}
+  .has-backdrop .xp-over .pcard{width:auto!important;margin:1rem 0 0!important}
   .yro{background:#fff!important;color:#111!important}
   .yro,.yro *{box-shadow:none!important;text-shadow:none!important;animation:none!important;transition:none!important}
   .section{padding:1.2rem 0;max-width:100%}
