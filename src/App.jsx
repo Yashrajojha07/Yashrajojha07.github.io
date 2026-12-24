@@ -176,6 +176,16 @@ export const STYLES = `
 .pcard::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(var(--cyan),var(--violet));z-index:1}
 .pcard:hover{border-color:rgba(138,180,248,.3)}
 .pcard + .pcard{margin-top:1.5rem}
+.pcard{scroll-margin-top:6.5rem}
+
+/* employer card: projects sit in a native <details>, closed by default */
+.xp-more>summary{list-style:none;width:fit-content;margin:0 2.2rem 2rem;user-select:none}
+.xp-more>summary::-webkit-details-marker{display:none}
+.xp-more .xp-hide,.xp-more[open] .xp-show{display:none}
+.xp-more[open] .xp-hide{display:inline}
+.xp-more>summary .pc-chev{transform:rotate(90deg)}
+.xp-more[open]>summary .pc-chev{transform:rotate(-90deg)}
+.xp-list{border-top:1px solid var(--line);padding:1.6rem}
 .pc-head{padding:1.9rem 2.2rem}
 .pc-meta{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
 .pc-org{font-family:var(--mono);font-size:.62rem;letter-spacing:.13em;text-transform:uppercase;border:1px solid;border-radius:999px;padding:.24rem .75rem;white-space:nowrap}
@@ -516,6 +526,8 @@ export const STYLES = `
   .theme-btn{width:44px;height:44px}
   .statbar{grid-template-columns:repeat(2,1fr)}
   .cs-head,.cs-body,.pc-head{padding-left:1.3rem;padding-right:1.3rem}
+  .xp-more>summary{margin-left:1.3rem}
+  .xp-list{padding:.8rem}
 }
 @media(max-width:480px){
   .section{padding:4.2rem 1.15rem}
@@ -1805,6 +1817,53 @@ const STUDIES = {
 
 
 /* ============================================================
+   INDUSTRY EXPERIENCE - one entry per employer, newest first.
+   To add an employer, add an entry at the top. Leave `projects`
+   empty and the card shows no "See projects" button.
+   ============================================================ */
+const EXPERIENCE = [
+  {
+    id: "orvis-semi",
+    company: "OrVis Semi",
+    field: "CMOS Imaging Semiconductor Startup",
+    role: "FPGA/RTL Engineer",
+    dates: "Oct 2025 - Present",
+    impact: "2 FPGA systems validated on hardware · 11 bugs debugged on the bench",
+    summary: "Sole RTL designer on a real-time imaging pipeline that streams live sensor video over USB 3.0, and a bare-metal SDXC controller with no processor in the system.",
+    tags: ["Verilog", "FPGA", "CDC", "Image Processing", "SPI", "Xilinx ILA"],
+    projects: [CsCameraPipeline, CsSdController],
+  },
+];
+
+function ExperienceCard({ id, company, field, role, dates, impact, summary, tags, projects }) {
+  return (
+    <Reveal as="article" className="pcard" id={id}>
+      <div className="pc-head">
+        <div className="pc-meta">
+          <span className="pc-org ind">{dates}</span>
+          <span className="pc-domain">{field}</span>
+        </div>
+        <h3 className="pc-title">{company}</h3>
+        <p className="pc-role">{role}</p>
+        <p className="pc-impact">{impact}</p>
+        <p className="pc-sum">{summary}</p>
+        <div className="tags pc-tags">{tags.map((t) => <span className="tag" key={t}>{t}</span>)}</div>
+      </div>
+      {projects.length > 0 && (
+        <details className="xp-more">
+          <summary className="btn">
+            <span className="xp-show">See projects ({projects.length})</span>
+            <span className="xp-hide">Hide projects</span>
+            <span className="pc-chev" aria-hidden="true">▸</span>
+          </summary>
+          <div className="xp-list">{projects.map((P, i) => <P key={i} />)}</div>
+        </details>
+      )}
+    </Reveal>
+  );
+}
+
+/* ============================================================
    APP
    ============================================================ */
 export default function App({ page = "home" }) {
@@ -1866,6 +1925,24 @@ export default function App({ page = "home" }) {
 
   const go = (id) => { setMenu(false); document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }); };
 
+  /* a link to a project (/#camera-pipeline) opens the employer card that holds it */
+  useEffect(() => {
+    const openTarget = () => {
+      const el = document.getElementById(window.location.hash.slice(1));
+      const box = el?.closest("details");
+      if (box) { box.open = true; el.scrollIntoView(); }
+    };
+    openTarget();
+    addEventListener("hashchange", openTarget);
+    return () => removeEventListener("hashchange", openTarget);
+  }, []);
+
+  const showCaseStudies = () => {
+    const card = document.getElementById(EXPERIENCE.find((x) => x.projects.length).id);
+    card.querySelector("details").open = true;
+    go(card.id);
+  };
+
   /* dedicated project page: site header, the expanded case study, footer */
   const Study = STUDIES[page];
   if (Study) {
@@ -1877,7 +1954,7 @@ export default function App({ page = "home" }) {
             <a href="/" className="mono-logo">Yrj<span className="dot">Ojha</span></a>
             <div className="nav-right">
               <ul className="nav-links">
-                <li><a href="/">Back to portfolio</a></li>
+                <li><a href={`/#${page}`}>Back to portfolio</a></li>
                 <li><a className="nav-cta" href={RESUME_PDF}><span aria-hidden="true">↓</span>Résumé</a></li>
               </ul>
               <button className="theme-btn" aria-label={light ? "Switch to dark theme" : "Switch to light theme"} onClick={toggleTheme}>
@@ -1889,9 +1966,9 @@ export default function App({ page = "home" }) {
         <div className="wrap" id="top">
           <main id="main" tabIndex={-1} style={{ outline: "none", paddingTop: "6.5rem" }}>
             <section className="section" style={{ paddingTop: 0 }}>
-              <p style={{ margin: "0 0 1.2rem" }}><a className="plink" href="/">← Back to portfolio</a></p>
+              <p style={{ margin: "0 0 1.2rem" }}><a className="plink" href={`/#${page}`}>← Back to portfolio</a></p>
               <Study standalone />
-              <p style={{ marginTop: "1.6rem" }}><a className="plink" href="/">← Back to portfolio</a> · <a className="plink" href={RESUME_PDF}>Résumé (PDF)</a></p>
+              <p style={{ marginTop: "1.6rem" }}><a className="plink" href={`/#${page}`}>← Back to portfolio</a> · <a className="plink" href={RESUME_PDF}>Résumé (PDF)</a></p>
             </section>
           </main>
           <footer className="footer">
@@ -1967,7 +2044,7 @@ export default function App({ page = "home" }) {
             </div>
             <div className="hero-actions">
               <div className="cta-row">
-                <button className="btn fill" onClick={() => go("industry")}>Read the Case Studies</button>
+                <button className="btn fill" onClick={showCaseStudies}>Read the Case Studies</button>
                 <a className="btn" href={RESUME_PDF} onClick={openResume}>↓ Résumé</a>
                 <a className="btn" href="https://www.linkedin.com/in/yrjojha/" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
               </div>
@@ -2033,17 +2110,15 @@ export default function App({ page = "home" }) {
           </Reveal>
         </section>
 
-        {/* ================= INDUSTRY EXPERIENCE - OrVis Semi ================= */}
+        {/* ================= INDUSTRY EXPERIENCE ================= */}
         <section className="section" id="industry">
           <div className="section-head">
             <Reveal><span className="eyebrow">02 - Industry Experience</span>
               <h2 className="sec-title">OrVis Semi - production FPGA work, proven on the bench.</h2>
-              <p className="sec-sub">Two systems built as the sole RTL designer. Each card is the 15-second version; open it for the complete engineering record - architecture, decisions, the bug log, and the hardware proof.</p></Reveal>
+              <p className="sec-sub">Open the card to see the projects. Each one links to the complete engineering record - architecture, decisions, the bug log, and the hardware proof.</p></Reveal>
           </div>
 
-          <CsCameraPipeline />
-
-          <CsSdController />
+          {EXPERIENCE.map((x) => <ExperienceCard key={x.id} {...x} />)}
         </section>
 
         {/* ================= ACADEMIC RESEARCH - IIIT Delhi ================= */}
