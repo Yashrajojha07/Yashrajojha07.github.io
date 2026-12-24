@@ -12,20 +12,21 @@ import React, { useEffect, useRef } from "react";
 const LOOP = 9;    // seconds, shared by all scenes
 const STILL = 7.3; // the finished pose, shown when reduced motion is on
 
-const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
-const pr = (t, start, dur) => cl((t - start) / dur);
-const lerp = (a, b, k) => a + (b - a) * k;
-const ease = (k) => k * k * (3 - 2 * k);
-const settle = (t, amp, freq, damp) => (t < 0 ? 0 : amp * Math.exp(-damp * t) * Math.sin(freq * t));
-const rnd = (i) => { const x = Math.sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
-const mix = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
-const css = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+export const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+export const pr = (t, start, dur) => cl((t - start) / dur);
+export const lerp = (a, b, k) => a + (b - a) * k;
+export const ease = (k) => k * k * (3 - 2 * k);
+export const settle = (t, amp, freq, damp) => (t < 0 ? 0 : amp * Math.exp(-damp * t) * Math.sin(freq * t));
+export const rnd = (i) => { const x = Math.sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
+export const mix = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
+export const css = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
 const even = (n) => Math.max(2, Math.round(n / 2) * 2);
 
 const FILTER = { R: [255, 98, 84], G: [98, 214, 130], B: [98, 152, 255] };
 const CH = { R: 0, G: 1, B: 2 };
 const bayer = (c, r) => (r % 2 ? (c % 2 ? "G" : "B") : (c % 2 ? "R" : "G")); // GRBG
-const BLUE = [138, 180, 248], GREEN = [129, 201, 149], WARM = [255, 236, 196];
+export const BLUE = [138, 180, 248], GREEN = [129, 201, 149];
+const WARM = [255, 236, 196];
 const MONO = "'Google Sans Code','Roboto Mono',monospace";
 
 /* the scene the sensor is looking at: a low sun over hills */
@@ -61,11 +62,11 @@ function picture(aspect) {
   return pictures.get(key);
 }
 
-function label(ctx, text, x, y, align, color = "#9AA0A6") {
+export function label(ctx, text, x, y, align, color = "#9AA0A6") {
   ctx.font = `500 9.5px ${MONO}`; ctx.textAlign = align; ctx.textBaseline = "middle";
   ctx.fillStyle = color; ctx.fillText(text, x, y);
 }
-function glow(ctx, x, y, r, c, a) {
+export function glow(ctx, x, y, r, c, a) {
   if (a <= 0.003) return;
   const g = ctx.createRadialGradient(x, y, 0, x, y, r);
   g.addColorStop(0, css(c, a)); g.addColorStop(1, css(c, 0));

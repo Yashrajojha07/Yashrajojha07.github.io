@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
 import { SceneCanvas, drawSensor, drawCamera, drawBlock } from "./sensor-anim.jsx";
+import { drawDie, drawTiming, drawMesh, drawClassify } from "./chip-anim.jsx";
 
 /* useLayoutEffect warns during SSR; fall back to useEffect on the server */
 const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
@@ -1676,6 +1677,7 @@ function CsAsicFlow({ standalone = false }) {
   return (
           <CaseStudy standalone={standalone}
             id="asic-flow"
+            visual={drawTiming}
             org={<>IIIT Delhi · <a className="plink" href="https://iiitd.ac.in/sneh" target="_blank" rel="noopener noreferrer">Prof. Sneh Saurabh</a></>}
             orgTone="res"
             domain="ASIC Front-to-Back"
@@ -1712,6 +1714,7 @@ function CsNocSimulator({ standalone = false }) {
   return (
           <CaseStudy standalone={standalone}
             id="noc-simulator"
+            visual={drawMesh}
             org={<>IIIT Delhi · <a className="plink" href="https://iiitd.ac.in/sdeb" target="_blank" rel="noopener noreferrer">Prof. Sujay Deb</a></>}
             orgTone="res"
             domain="Architecture Exploration · NoC"
@@ -1744,6 +1747,7 @@ function CsDermaAi({ standalone = false }) {
   return (
           <CaseStudy standalone={standalone}
             id="derma-ai"
+            visual={drawClassify}
             org={<>IIIT Delhi · <a className="plink" href="https://iiitd.ac.in/jainendra" target="_blank" rel="noopener noreferrer">Prof. Jainendra Shukla</a></>}
             orgTone="res"
             domain="Machine Learning"
@@ -1853,6 +1857,20 @@ const EXPERIENCE = [
     projects: [CsCameraPipeline, CsSdController],
   },
 ];
+
+/* college work uses the same card */
+const COLLEGE = {
+  id: "iiit-delhi",
+  company: "IIIT Delhi",
+  field: "Indraprastha Institute of Information Technology",
+  role: "B.Tech, Electronics & Communication Engineering",
+  dates: "2021 - 2025",
+  impact: "2×2 NoC from RTL to clean GDSII at 90 nm · 2.55 ns timing closure · Cadence CSP Scholar",
+  summary: "Network-on-Chip work under two advisors, from a cycle-accurate architecture simulator to full Cadence signoff, plus a machine-learning course project in medical imaging.",
+  tags: ["RTL-to-GDSII", "Cadence", "Network-on-Chip", "Python", "Machine Learning"],
+  visual: drawDie,
+  projects: [CsAsicFlow, CsNocSimulator, CsDermaAi],
+};
 
 function ExperienceCard({ id, company, field, role, dates, impact, summary, tags, visual, projects }) {
   return (
@@ -2148,14 +2166,10 @@ export default function App({ page = "home" }) {
           <div className="section-head">
             <Reveal><span className="eyebrow">03 - Academic Research</span>
               <h2 className="sec-title">IIIT Delhi - from architecture model to signoff.</h2>
-              <p className="sec-sub">Network-on-Chip work under two advisors - the fabric taken through the complete Cadence RTL-to-GDSII flow, and a cycle-accurate simulator for architecture exploration - plus a machine-learning course project in medical imaging.</p></Reveal>
+              <p className="sec-sub">Open the card to see the projects. Each one links to its full case study - the problem, the method, and the measured results.</p></Reveal>
           </div>
 
-          <CsAsicFlow />
-
-          <CsNocSimulator />
-
-          <CsDermaAi />
+          <ExperienceCard {...COLLEGE} />
         </section>
 
         {/* ================= SKILLS ================= */}
