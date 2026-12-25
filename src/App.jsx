@@ -133,12 +133,14 @@ export const STYLES = `
 .die-pins i{width:5px;height:9px;background:linear-gradient(var(--cyan),transparent);border-radius:2px;opacity:.55}
 
 /* 3D opening: takes the place of the CSS chip above, which stays as the fallback */
-.chip3d,.chip-note{display:none}
+.chip3d,.chip-note,.hero-signals{display:none}
 .gl .die-scene:not(.off){grid-area:die;align-self:stretch}
 .gl .die-scene:not(.off)>.die,.gl .die-scene:not(.off)>.die-glow{display:none}
 .gl .die-scene:not(.off) .chip3d{display:block;position:absolute;inset:-3rem -2.5rem -1rem -5rem;z-index:-1;opacity:0;transition:opacity .5s;-webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 95%,transparent);mask-image:linear-gradient(90deg,transparent,#000 9%,#000 95%,transparent)}
 .gl .die-scene.on .chip3d{opacity:1}
 .chip3d canvas{display:block;width:100%;height:100%}
+.gl .die-scene.on .hero-signals{display:block;position:absolute;z-index:-1;pointer-events:none}
+.gl .hero-copy,.gl .hero-actions{position:relative;z-index:1}
 .gl .die-scene.on .chip-note{display:block;position:absolute;bottom:0;left:0;right:0;text-align:center;font-family:var(--mono);font-size:.68rem;color:var(--t2)}
 
 /* ---------- about ---------- */

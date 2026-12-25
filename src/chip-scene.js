@@ -20,6 +20,7 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 
 const FLY = 1.0, WIRE = 1.9, CLOSE = 3.1, HUSH = 3.7, EDGE = 4.2, TRAVEL = 0.6, PERIOD = 2.55;
+export { createSignals } from "./hero-signals.js";
 export const STILL = EDGE + TRAVEL + 2 * PERIOD + 0.35; // the finished pose, for reduced motion
 const cl = (x) => Math.min(1, Math.max(0, x));
 const io = (k) => { k = cl(k); return k * k * (3 - 2 * k); };
@@ -200,9 +201,13 @@ export function createChip(canvas) {
   const composer = new EffectComposer(renderer, new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: 4 })), bloom = new UnrealBloomPass(new Vector2(256, 256), 0.55, 0.55, 0.5);
   composer.addPass(new RenderPass(scene, camera)); composer.addPass(bloom);
 
-  let mx = 0, my = 0, light = false;
+  let mx = 0, my = 0, light = false, W = 1, H = 1; const at = new Vector3();
   return {
-    resize(w, h) { renderer.setSize(w, h, false); composer.setPixelRatio(ratio); composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); },
+    hush: HUSH, edge: EDGE, top: () => u.uLayer.value[4] + 1,
+    /* the ellipse around the resting chip that the background keeps out of, in canvas pixels */
+    zone() { const s = H / (2 * Math.tan(camera.fov * Math.PI / 360) * 322 * Math.max(1, 1.1 / camera.aspect)); return { x: W / 2, y: H / 2 + 5 * s, rx: 88 * s, ry: 62 * s }; },
+    project(x, y, z) { at.set(x, y, z).project(camera); return [(at.x + 1) / 2 * W, (1 - at.y) / 2 * H]; }, // world to canvas pixels
+    resize(w, h) { W = w; H = h; renderer.setSize(w, h, false); composer.setPixelRatio(ratio); composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); },
     pointer(x, y) { mx += (x - mx) * 0.05; my += (y - my) * 0.05; },
     theme(l) { light = l; u.uLight.value = l ? 1 : 0; scene.background = l ? rgb(255, 255, 255) : rgb(19, 19, 20); tags.forEach((s) => s.material.color.copy(l ? rgb(60, 80, 120) : rgb(190, 205, 235))); },
     draw(t, p = 0) {
