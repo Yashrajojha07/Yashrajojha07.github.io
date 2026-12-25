@@ -2,6 +2,11 @@ import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from
 import { SceneCanvas, drawSensor, drawCamera, drawBlock } from "./sensor-anim.jsx";
 import { drawDie, drawTiming, drawMesh, drawClassify } from "./chip-anim.jsx";
 import CampusBackdrop from "./campus-backdrop.jsx";
+import ChipHero from "./chip-hero.jsx";
+import { ClassicHero, PcbCanvas } from "./hero-classic.jsx";
+import { HERO } from "./hero-config.js";
+
+const Opening = HERO === "classic" ? ClassicHero : ChipHero;
 
 /* useLayoutEffect warns during SSR; fall back to useEffect on the server */
 const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
@@ -126,6 +131,15 @@ export const STYLES = `
 .die-pins.top{top:-9px;left:16px;right:16px;justify-content:space-around}
 .die-pins.bot{bottom:-9px;left:16px;right:16px;justify-content:space-around}
 .die-pins i{width:5px;height:9px;background:linear-gradient(var(--cyan),transparent);border-radius:2px;opacity:.55}
+
+/* 3D opening: takes the place of the CSS chip above, which stays as the fallback */
+.chip3d,.chip-note{display:none}
+.gl .die-scene:not(.off){grid-area:die;align-self:stretch}
+.gl .die-scene:not(.off)>.die,.gl .die-scene:not(.off)>.die-glow{display:none}
+.gl .die-scene:not(.off) .chip3d{display:block;position:absolute;inset:-3rem -2.5rem -1rem -5rem;z-index:-1;opacity:0;transition:opacity .5s;-webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 95%,transparent);mask-image:linear-gradient(90deg,transparent,#000 9%,#000 95%,transparent)}
+.gl .die-scene.on .chip3d{opacity:1}
+.chip3d canvas{display:block;width:100%;height:100%}
+.gl .die-scene.on .chip-note{display:block;position:absolute;bottom:0;left:0;right:0;text-align:center;font-family:var(--mono);font-size:.68rem;color:var(--t2)}
 
 /* ---------- about ---------- */
 .about-grid{display:grid;grid-template-columns:1fr 1fr;gap:2.5rem;align-items:start}
@@ -555,6 +569,8 @@ export const STYLES = `
 
 @media(max-width:940px){
   .hero-grid{grid-template-columns:1fr;grid-template-areas:"copy" "die" "actions";gap:2rem;padding-top:6.5rem}
+  .gl .die-scene:not(.off){height:min(92vw,520px)}
+  .gl .die-scene:not(.off) .chip3d{inset:-1rem -1.5rem 1rem}
   .about-grid,.dec-grid,.edu-grid,.dbg-cols{grid-template-columns:1fr}
   .skgrid,.val-list{grid-template-columns:1fr}
   .lead-grid,.cc-grid{grid-template-columns:1fr}
@@ -692,91 +708,6 @@ function LatticeCanvas({ light }) {
     return () => { stop(); document.removeEventListener("visibilitychange", onVis); removeEventListener("resize", resize); };
   }, [light]);
   return <canvas ref={ref} className="bg-lattice" aria-hidden="true" />;
-}
-
-function PcbCanvas({ light }) {
-  const ref = useRef(null);
-  useEffect(() => {
-    const cv = ref.current, ctx = cv.getContext("2d");
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const rgb = light ? "26,115,232" : "138,180,248";
-    const traceA = light ? 0.12 : 0.15, nodeA = light ? 0.35 : 0.5, pulseA = light ? 0.75 : 0.9;
-    let w, h, dpr, nodes = [], traces = [], raf = 0, t = 0, running = false, inView = true;
-    const resize = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const p = cv.parentElement;
-      w = cv.width = p.clientWidth * dpr; h = cv.height = p.clientHeight * dpr;
-      cv.style.width = p.clientWidth + "px"; cv.style.height = p.clientHeight + "px";
-      const n = Math.min(54, Math.round((p.clientWidth * p.clientHeight) / 23000));
-      nodes = Array.from({ length: n }, () => ({ x: Math.random() * w, y: Math.random() * h }));
-      traces = [];
-      nodes.forEach((a) => {
-        let best = null, bd = Infinity;
-        nodes.forEach((b) => {
-          if (b === a) return;
-          const d = Math.hypot(a.x - b.x, a.y - b.y);
-          if (d < bd && d > 30 * dpr) { bd = d; best = b; }
-        });
-        if (best && bd < 320 * dpr) {
-          const horizFirst = Math.random() > 0.5;
-          const corner = horizFirst ? { x: best.x, y: a.y } : { x: a.x, y: best.y };
-          traces.push({ a, corner, b: best, phase: Math.random(), speed: 0.002 + Math.random() * 0.004 });
-        }
-      });
-    };
-    resize(); addEventListener("resize", resize);
-    const drawStatic = () => {
-      ctx.clearRect(0, 0, w, h);
-      ctx.lineWidth = 1.1 * dpr;
-      for (const tr of traces) {
-        ctx.strokeStyle = `rgba(${rgb},${traceA})`;
-        ctx.beginPath(); ctx.moveTo(tr.a.x, tr.a.y); ctx.lineTo(tr.corner.x, tr.corner.y); ctx.lineTo(tr.b.x, tr.b.y); ctx.stroke();
-      }
-      for (const nd of nodes) {
-        ctx.fillStyle = `rgba(${rgb},${nodeA})`;
-        ctx.beginPath(); ctx.arc(nd.x, nd.y, 2 * dpr, 0, 7); ctx.fill();
-      }
-    };
-    if (reduce) { drawStatic(); return () => removeEventListener("resize", resize); }
-    const draw = () => {
-      if (!running) return;
-      t += 1;
-      drawStatic();
-      for (const tr of traces) {
-        tr.phase += tr.speed;
-        if (tr.phase > 1.4) tr.phase = -Math.random() * 0.6;
-        if (tr.phase < 0 || tr.phase > 1) continue;
-        const seg1 = Math.abs(tr.a.x - tr.corner.x) + Math.abs(tr.a.y - tr.corner.y);
-        const seg2 = Math.abs(tr.corner.x - tr.b.x) + Math.abs(tr.corner.y - tr.b.y);
-        const total = seg1 + seg2 || 1;
-        const dist = tr.phase * total;
-        let px, py;
-        if (dist <= seg1) { const r = seg1 ? dist / seg1 : 0; px = tr.a.x + (tr.corner.x - tr.a.x) * r; py = tr.a.y + (tr.corner.y - tr.a.y) * r; }
-        else { const r = seg2 ? (dist - seg1) / seg2 : 0; px = tr.corner.x + (tr.b.x - tr.corner.x) * r; py = tr.corner.y + (tr.b.y - tr.corner.y) * r; }
-        const g = ctx.createRadialGradient(px, py, 0, px, py, 6 * dpr);
-        g.addColorStop(0, `rgba(${rgb},${pulseA})`); g.addColorStop(1, `rgba(${rgb},0)`);
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, 6 * dpr, 0, 7); ctx.fill();
-      }
-      for (let i = 0; i < nodes.length; i++) {
-        const nd = nodes[i];
-        const pulse = (Math.sin(t * 0.03 + i) + 1) / 2;
-        const g = ctx.createRadialGradient(nd.x, nd.y, 0, nd.x, nd.y, (5 + pulse * 6) * dpr);
-        g.addColorStop(0, `rgba(${rgb},${(light ? 0.09 : 0.12) + pulse * (light ? 0.11 : 0.14)})`); g.addColorStop(1, `rgba(${rgb},0)`);
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(nd.x, nd.y, (5 + pulse * 6) * dpr, 0, 7); ctx.fill();
-      }
-      raf = requestAnimationFrame(draw);
-    };
-    const start = () => { if (!running && inView && !document.hidden) { running = true; raf = requestAnimationFrame(draw); } };
-    const stop = () => { running = false; cancelAnimationFrame(raf); };
-    /* pause the loop when the hero is scrolled away or the tab is hidden */
-    const io = new IntersectionObserver((es) => { inView = es[0].isIntersecting; inView ? start() : stop(); });
-    io.observe(cv);
-    const onVis = () => (document.hidden ? stop() : start());
-    document.addEventListener("visibilitychange", onVis);
-    start();
-    return () => { stop(); io.disconnect(); document.removeEventListener("visibilitychange", onVis); removeEventListener("resize", resize); };
-  }, [light]);
-  return <canvas ref={ref} className="hero-canvas" aria-hidden="true" />;
 }
 
 function Scope({ tier }) {
@@ -1992,7 +1923,7 @@ export default function App({ page = "home" }) {
   }, []);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > window.innerHeight * 0.55);
+    const onScroll = () => setScrolled(window.scrollY > 24);
     onScroll(); addEventListener("scroll", onScroll, { passive: true });
     return () => removeEventListener("scroll", onScroll);
   }, []);
@@ -2109,7 +2040,7 @@ export default function App({ page = "home" }) {
         <main id="main" tabIndex={-1} style={{ outline: "none" }}>
         {/* ================= HERO ================= */}
         <header className="hero">
-          <PcbCanvas light={light} />
+          {HERO === "classic" && <PcbCanvas light={light} />}
           <div className="hero-grid">
             <div className="hero-copy">
               <div className="hero-id">
@@ -2140,7 +2071,7 @@ export default function App({ page = "home" }) {
                 <div className="hp"><b>11 bugs</b>debugged on hardware</div>
               </div>
             </div>
-            <div className="die-scene">
+            <Opening light={light}>
               <div className="die-glow" aria-hidden="true" />
               <div className="die">
                 <div className="die-pins top">{Array.from({ length: 10 }).map((_, i) => <i key={i} />)}</div>
@@ -2155,7 +2086,7 @@ export default function App({ page = "home" }) {
                 </div>
                 <div className="die-pins bot">{Array.from({ length: 10 }).map((_, i) => <i key={i} />)}</div>
               </div>
-            </div>
+            </Opening>
           </div>
           <div className="hero-fade" />
         </header>
