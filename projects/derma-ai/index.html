@@ -44,7 +44,8 @@
 
     <style>html{background:#131314;color-scheme:dark}</style>
     <script>try{var t=localStorage.getItem('yro-theme');if(!t)t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';var d=document.documentElement;if(t==='light'){d.style.background='#FFFFFF';d.style.colorScheme='light'}else{d.style.colorScheme='dark'}}catch(e){}</script>
-    <script type="module" crossorigin src="/assets/index-D8imfP-0.js"></script>
+    <script>document.documentElement.classList.add('gl')</script>
+    <script type="module" crossorigin src="/assets/index-DcyT-mTi.js"></script>
   <style id="yro-styles">
 @import url('https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;500;700&family=Roboto+Flex:opsz,wght@8..144,400..700&family=Roboto:wght@400;500;700&display=swap');
 
@@ -159,6 +160,15 @@
 .die-pins.top{top:-9px;left:16px;right:16px;justify-content:space-around}
 .die-pins.bot{bottom:-9px;left:16px;right:16px;justify-content:space-around}
 .die-pins i{width:5px;height:9px;background:linear-gradient(var(--cyan),transparent);border-radius:2px;opacity:.55}
+
+/* 3D opening: takes the place of the CSS chip above, which stays as the fallback */
+.chip3d,.chip-note{display:none}
+.gl .die-scene:not(.off){grid-area:die;align-self:stretch}
+.gl .die-scene:not(.off)>.die,.gl .die-scene:not(.off)>.die-glow{display:none}
+.gl .die-scene:not(.off) .chip3d{display:block;position:absolute;inset:-3rem -2.5rem -1rem -5rem;z-index:-1;opacity:0;transition:opacity .5s;-webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 95%,transparent);mask-image:linear-gradient(90deg,transparent,#000 9%,#000 95%,transparent)}
+.gl .die-scene.on .chip3d{opacity:1}
+.chip3d canvas{display:block;width:100%;height:100%}
+.gl .die-scene.on .chip-note{display:block;position:absolute;bottom:0;left:0;right:0;text-align:center;font-family:var(--mono);font-size:.68rem;color:var(--t2)}
 
 /* ---------- about ---------- */
 .about-grid{display:grid;grid-template-columns:1fr 1fr;gap:2.5rem;align-items:start}
@@ -588,6 +598,8 @@
 
 @media(max-width:940px){
   .hero-grid{grid-template-columns:1fr;grid-template-areas:"copy" "die" "actions";gap:2rem;padding-top:6.5rem}
+  .gl .die-scene:not(.off){height:min(92vw,520px)}
+  .gl .die-scene:not(.off) .chip3d{inset:-1rem -1.5rem 1rem}
   .about-grid,.dec-grid,.edu-grid,.dbg-cols{grid-template-columns:1fr}
   .skgrid,.val-list{grid-template-columns:1fr}
   .lead-grid,.cc-grid{grid-template-columns:1fr}
