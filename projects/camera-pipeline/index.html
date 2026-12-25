@@ -45,7 +45,7 @@
     <style>html{background:#131314;color-scheme:dark}body{margin:0}</style>
     <script>try{var t=localStorage.getItem('yro-theme');if(!t)t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';var d=document.documentElement;if(t==='light'){d.style.background='#FFFFFF';d.style.colorScheme='light'}else{d.style.colorScheme='dark'}}catch(e){}</script>
     <script>document.documentElement.classList.add('gl')</script>
-    <script type="module" crossorigin src="/assets/index-C167ZWvd.js"></script>
+    <script type="module" crossorigin src="/assets/index-Chck5-8W.js"></script>
   <style id="yro-styles">
 @import url('https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;500;700&family=Roboto+Flex:opsz,wght@8..144,400..700&family=Roboto:wght@400;500;700&display=swap');
 
@@ -114,7 +114,7 @@
 .overlay a:hover{color:var(--cyan)}
 
 /* ---------- hero ---------- */
-.hero{position:relative;min-height:100vh;display:flex;align-items:center;overflow:hidden}
+.hero{-webkit-tap-highlight-color:transparent;position:relative;min-height:100vh;display:flex;align-items:center;overflow:hidden}
 .hero-canvas{position:absolute;inset:0;z-index:0}
 .hero-grid{position:relative;z-index:2;max-width:1180px;margin:0 auto;padding:0 1.5rem;display:grid;grid-template-columns:1.05fr .95fr;grid-template-areas:"copy die" "actions die";gap:0 3rem;align-items:center;width:100%}
 .hero-copy{grid-area:copy}
@@ -162,7 +162,7 @@
 .die-pins i{width:5px;height:9px;background:linear-gradient(var(--cyan),transparent);border-radius:2px;opacity:.55}
 
 /* 3D opening: takes the place of the CSS chip above, which stays as the fallback */
-.chip3d,.chip-note,.hero-signals{display:none}
+.chip3d,.chip-note,.hero-signals,.on-touch{display:none}
 .gl .die-scene:not(.off){grid-area:die;align-self:stretch}
 .gl .die-scene:not(.off)>.die,.gl .die-scene:not(.off)>.die-glow{display:none}
 .gl .die-scene:not(.off) .chip3d{display:block;position:absolute;inset:-3rem -2.5rem -1rem -5rem;z-index:-1;opacity:0;transition:opacity .5s;-webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 95%,transparent);mask-image:linear-gradient(90deg,transparent,#000 9%,#000 95%,transparent)}
@@ -171,6 +171,18 @@
 .gl .die-scene.on .hero-signals{display:block;position:absolute;z-index:-1;pointer-events:none}
 .gl .hero-copy,.gl .hero-actions{position:relative;z-index:1}
 .gl .die-scene.on .chip-note{display:block;position:absolute;bottom:0;left:0;right:0;text-align:center;font-family:var(--mono);font-size:.68rem;color:var(--t2)}
+.on-mouse{display:block}
+@media(hover:none){.on-mouse{display:none}.gl .on-touch{display:block}}
+/* what the pointed-at part of the chip is; --ax is where the arrow sits */
+.chip-tip{position:absolute;left:0;top:0;z-index:3;width:232px;padding:.75rem .85rem .8rem;background:var(--surface);border:1px solid var(--cyan);border-radius:4px;box-shadow:0 14px 34px rgba(0,0,0,.45);pointer-events:none;visibility:hidden;opacity:0;transform:translateY(7px) scale(.96);transform-origin:var(--ax,50%) 100%;transition:opacity .14s,transform .14s,visibility 0s .14s}
+.chip-tip.below{transform:translateY(-7px) scale(.96);transform-origin:var(--ax,50%) 0}
+.chip-tip.show{visibility:visible;opacity:1;transform:none;transition:opacity .16s,transform .28s cubic-bezier(.3,1.5,.5,1)}
+.chip-tip::after{content:'';position:absolute;left:var(--ax,50%);bottom:-6px;width:10px;height:10px;margin-left:-5px;background:var(--surface);border:solid var(--cyan);border-width:0 1px 1px 0;transform:rotate(45deg)}
+.chip-tip.below::after{bottom:auto;top:-6px;border-width:1px 0 0 1px}
+.chip-tip b{display:block;font-family:var(--mono);font-size:.72rem;letter-spacing:.1em;color:var(--cyan)}
+.chip-tip strong{display:block;font-family:var(--disp);font-size:.95rem;font-weight:600;line-height:1.25;color:var(--t1);margin:.15rem 0 .4rem}
+.chip-tip span{display:block;font-size:.8rem;line-height:1.45;color:var(--t2)}
+.chip-tip em{display:block;font-style:normal;font-size:.78rem;line-height:1.4;color:var(--t1);margin-top:.5rem;padding-left:.55rem;border-left:2px solid var(--violet)}
 
 /* ---------- about ---------- */
 .about-grid{display:grid;grid-template-columns:1fr 1fr;gap:2.5rem;align-items:start}
@@ -532,6 +544,8 @@
 .yro.light .die-face::before{border-color:rgba(37,99,235,.14)}
 .yro.light .block{background:#FFFFFF;border-color:#D8E7FF;color:#3B82F6}
 .yro.light .block:hover{background:#EEF5FF;border-color:#3B82F6;color:#2563EB;box-shadow:0 0 18px rgba(37,99,235,.28)}
+.yro.light .chip-tip{background:#fff;box-shadow:0 12px 30px rgba(32,33,36,.18)}
+.yro.light .chip-tip::after{background:#fff}
 .yro.light .block .tip{background:#FFFFFF;border-color:#2563EB;color:#2563EB;box-shadow:var(--elev-1)}
 .yro.light .die-core{background:#EEF5FF;border-color:#8AB9FF}
 .yro.light .die-core:hover{background:#DCEAFF;border-color:#1D4ED8;color:#1D4ED8;box-shadow:0 0 22px rgba(29,78,216,.3)}
@@ -600,8 +614,8 @@
 
 @media(max-width:940px){
   .hero-grid{grid-template-columns:1fr;grid-template-areas:"copy" "die" "actions";gap:2rem;padding-top:6.5rem}
-  .gl .die-scene:not(.off){height:min(92vw,520px)}
-  .gl .die-scene:not(.off) .chip3d{inset:-1rem -1.5rem 1rem}
+  .gl .die-scene:not(.off){height:calc(min(92vw,520px) + 1.8rem)}
+  .gl .die-scene:not(.off) .chip3d{inset:-1rem -1.5rem 2.8rem}
   .about-grid,.dec-grid,.edu-grid,.dbg-cols{grid-template-columns:1fr}
   .skgrid,.val-list{grid-template-columns:1fr}
   .lead-grid,.cc-grid{grid-template-columns:1fr}
@@ -642,7 +656,7 @@
 
 /* ---------- print ---------- */
 @media print{
-  .bg-lattice,.hero-canvas,.nav,.overlay,.burger,.theme-btn,.skip,.rmodal-backdrop,.hero-fade,.die-scene,.rq-trigger,.rdrawer-backdrop,.rdrawer,.scene,.campus-bg,.campus-stage{display:none!important}
+  .bg-lattice,.hero-canvas,.nav,.overlay,.burger,.theme-btn,.skip,.rmodal-backdrop,.hero-fade,.die-scene,.chip-tip,.rq-trigger,.rdrawer-backdrop,.rdrawer,.scene,.campus-bg,.campus-stage{display:none!important}
   .has-backdrop .xp-list{background:none}
   .has-backdrop .xp-over{--t1:#111;--t2:#333;--cyan:#1A56B0;--violet:#6A1FAF;--phos:#6A1FAF;--line:#ccc;padding:0!important}
   .has-backdrop .xp-over .pcard{width:auto!important;margin:1rem 0 0!important}
